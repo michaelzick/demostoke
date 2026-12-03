@@ -46,6 +46,13 @@ const BlogPageInner = () => {
   usePageMetadata(PUBLIC_ROUTE_META["/blog"]);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const replaceBlogQuery = useCallback((params: URLSearchParams) => {
+    const query = params.toString();
+    const search = query ? `?${query}` : '';
+    if (window.location.pathname === '/blog' && window.location.search !== search) {
+      navigate(`/blog${search}`, { replace: true });
+    }
+  }, [navigate]);
   const { user } = useAuth();
 
   const { blogIndex } = useSsrPageData();
@@ -152,8 +159,8 @@ const BlogPageInner = () => {
     const params = new URLSearchParams();
     if (searchQuery) params.set('search', searchQuery);
     if (filter) params.set('category', filter);
-    navigate(`/blog${params.toString() ? `?${params.toString()}` : ''}`, { replace: true });
-  }, [allPosts, featuredPosts, navigate, searchQuery, selectedDateFilter, showFeaturedOnly, sortPosts]);
+    replaceBlogQuery(params);
+  }, [allPosts, featuredPosts, replaceBlogQuery, searchQuery, selectedDateFilter, showFeaturedOnly, sortPosts]);
 
   const handleSearch = useCallback(async (query?: string, filter?: string) => {
     const searchTerm = query !== undefined ? query : searchQuery;
@@ -186,10 +193,7 @@ const BlogPageInner = () => {
 
       // Apply date filter
       if (selectedDateFilter) {
-        filteredResults = filteredResults.filter(post => {
-          const postDate = new Date(post.publishedAt);
-          return selectedDateFilter === `${postDate.getFullYear()}-${String(postDate.getMonth() + 1).padStart(2, '0')}`;
-        });
+        filteredResults = filteredResults.filter(post => publicationMonthKey(post.publishedAt) === selectedDateFilter);
       }
 
       // Apply featured posts filter
@@ -207,14 +211,14 @@ const BlogPageInner = () => {
       const params = new URLSearchParams();
       if (searchTerm) params.set('search', searchTerm);
       if (filterTerm) params.set('category', filterTerm);
-      navigate(`/blog?${params.toString()}`, { replace: true });
+      replaceBlogQuery(params);
     } catch (error) {
       console.error("Search error:", error);
       setSearchResults([]);
     } finally {
       setIsSearching(false);
     }
-  }, [allPosts, applyFilter, featuredPosts, navigate, searchQuery, selectedDateFilter, selectedFilter, showFeaturedOnly, sortPosts]);
+  }, [allPosts, applyFilter, featuredPosts, replaceBlogQuery, searchQuery, selectedDateFilter, selectedFilter, showFeaturedOnly, sortPosts]);
 
   // Perform search whenever query, filter, or sort changes
   useEffect(() => {
@@ -231,7 +235,7 @@ const BlogPageInner = () => {
     setSortBy('latest');
     setCurrentPage(1);
     setSearchResults(sortPosts(allPosts));
-    navigate('/blog', { replace: true });
+    replaceBlogQuery(new URLSearchParams());
   };
 
   const handlePageChange = (page: number) => {
@@ -239,7 +243,7 @@ const BlogPageInner = () => {
 
     const params = new URLSearchParams(searchParams);
     params.set('page', page.toString());
-    navigate(`/blog?${params.toString()}`, { replace: true });
+    replaceBlogQuery(params);
   };
 
   const renderPaginationItems = () => {
