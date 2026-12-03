@@ -15,7 +15,13 @@ it('reuses successful public responses only within the same deployment', async (
   const read = (version: string) => readPublicIndex(version, key, 3600, load, (work) => pending.push(work));
   expect((await read('preview')).headers.get('cache-control')).toBe('public, max-age=3600');
   await Promise.all(pending);
-  expect(await (await read('preview')).text()).toBe('<urlset/>');
+  const cached = entries.get('demostoke-public-preview' + key.href)!;
+  cached.headers.set('Cache-Control', 'public, max-age=14400');
+  cached.headers.set('Age', '20');
+  const hit = await read('preview');
+  expect(hit.headers.get('cache-control')).toBe('public, max-age=3600');
+  expect(hit.headers.get('Age')).toBe('20');
+  expect(await hit.text()).toBe('<urlset/>');
   expect(load).toHaveBeenCalledTimes(1);
   await read('production');
   expect(load).toHaveBeenCalledTimes(2);
