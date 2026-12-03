@@ -1,5 +1,6 @@
 'use client';
 
+import { formatPublicationDate, publicationMonthKey, publicationMonthOptions } from "@/lib/blog/publicationDate";
 import { useState, useEffect, useCallback } from "react";
 import { GEAR_CATEGORIES } from "@/lib/gearCategories";
 import usePageMetadata from "@/hooks/usePageMetadata";
@@ -45,6 +46,13 @@ const BlogPageInner = () => {
   usePageMetadata(PUBLIC_ROUTE_META["/blog"]);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const replaceBlogQuery = useCallback((params: URLSearchParams) => {
+    const query = params.toString();
+    const search = query ? `?${query}` : '';
+    if (window.location.pathname === '/blog' && window.location.search !== search) {
+      navigate(`/blog${search}`, { replace: true });
+    }
+  }, [navigate]);
   const { user } = useAuth();
 
   const { blogIndex } = useSsrPageData();
@@ -136,10 +144,7 @@ const BlogPageInner = () => {
     );
 
     if (selectedDateFilter) {
-      filtered = filtered.filter(post => {
-        const postDate = new Date(post.publishedAt);
-        return selectedDateFilter === `${postDate.getFullYear()}-${String(postDate.getMonth() + 1).padStart(2, '0')}`;
-      });
+      filtered = filtered.filter(post => publicationMonthKey(post.publishedAt) === selectedDateFilter);
     }
 
     if (showFeaturedOnly) {
@@ -154,8 +159,8 @@ const BlogPageInner = () => {
     const params = new URLSearchParams();
     if (searchQuery) params.set('search', searchQuery);
     if (filter) params.set('category', filter);
-    navigate(`/blog${params.toString() ? `?${params.toString()}` : ''}`, { replace: true });
-  }, [allPosts, featuredPosts, navigate, searchQuery, selectedDateFilter, showFeaturedOnly, sortPosts]);
+    replaceBlogQuery(params);
+  }, [allPosts, featuredPosts, replaceBlogQuery, searchQuery, selectedDateFilter, showFeaturedOnly, sortPosts]);
 
   const handleSearch = useCallback(async (query?: string, filter?: string) => {
     const searchTerm = query !== undefined ? query : searchQuery;
@@ -188,10 +193,7 @@ const BlogPageInner = () => {
 
       // Apply date filter
       if (selectedDateFilter) {
-        filteredResults = filteredResults.filter(post => {
-          const postDate = new Date(post.publishedAt);
-          return selectedDateFilter === `${postDate.getFullYear()}-${String(postDate.getMonth() + 1).padStart(2, '0')}`;
-        });
+        filteredResults = filteredResults.filter(post => publicationMonthKey(post.publishedAt) === selectedDateFilter);
       }
 
       // Apply featured posts filter
@@ -209,14 +211,14 @@ const BlogPageInner = () => {
       const params = new URLSearchParams();
       if (searchTerm) params.set('search', searchTerm);
       if (filterTerm) params.set('category', filterTerm);
-      navigate(`/blog?${params.toString()}`, { replace: true });
+      replaceBlogQuery(params);
     } catch (error) {
       console.error("Search error:", error);
       setSearchResults([]);
     } finally {
       setIsSearching(false);
     }
-  }, [allPosts, applyFilter, featuredPosts, navigate, searchQuery, selectedDateFilter, selectedFilter, showFeaturedOnly, sortPosts]);
+  }, [allPosts, applyFilter, featuredPosts, replaceBlogQuery, searchQuery, selectedDateFilter, selectedFilter, showFeaturedOnly, sortPosts]);
 
   // Perform search whenever query, filter, or sort changes
   useEffect(() => {
@@ -233,7 +235,7 @@ const BlogPageInner = () => {
     setSortBy('latest');
     setCurrentPage(1);
     setSearchResults(sortPosts(allPosts));
-    navigate('/blog', { replace: true });
+    replaceBlogQuery(new URLSearchParams());
   };
 
   const handlePageChange = (page: number) => {
@@ -241,7 +243,7 @@ const BlogPageInner = () => {
 
     const params = new URLSearchParams(searchParams);
     params.set('page', page.toString());
-    navigate(`/blog?${params.toString()}`, { replace: true });
+    replaceBlogQuery(params);
   };
 
   const renderPaginationItems = () => {
@@ -331,33 +333,6 @@ const BlogPageInner = () => {
     return items;
   };
 
-  // Get unique months/years from all posts
-  const getDateOptions = () => {
-    const dates = allPosts.map(post => {
-      const date = new Date(post.publishedAt);
-      return {
-        year: date.getFullYear(),
-        month: date.getMonth() + 1,
-        label: date.toLocaleDateString('en-US', { year: 'numeric', month: 'long' }),
-        value: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
-      };
-    });
-
-    const unique = dates.filter((date, index, arr) =>
-      arr.findIndex(d => d.value === date.value) === index
-    );
-
-    return unique.sort((a, b) => b.year - a.year || b.month - a.month);
-  };
-
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric"
-    });
-  };
-
   const getCategoryColor = (category: string) => {
     const colors = {
       "gear reviews": "bg-rose-500 text-white hover:bg-rose-600",
@@ -421,7 +396,7 @@ const BlogPageInner = () => {
           applyFilter={applyFilter}
           selectedDateFilter={selectedDateFilter}
           setSelectedDateFilter={setSelectedDateFilter}
-          getDateOptions={getDateOptions}
+          getDateOptions={() => publicationMonthOptions(allPosts)}
           clearSearch={clearSearch}
           filters={filters}
           showFeaturedOnly={showFeaturedOnly}
@@ -536,7 +511,7 @@ const BlogPageInner = () => {
                           </Link>
                           <div className="flex items-center text-sm text-muted-foreground">
                             <Calendar className="h-3 w-3 mr-1" />
-                            {formatDate(post.publishedAt)}
+                            {formatPublicationDate(post.publishedAt)}
                           </div>
                         </div>
                         <CardTitle className="line-clamp-2">

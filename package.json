@@ -20,8 +20,7 @@
     "deploy:cloudflare": "DEMOSTOKE_DEPLOYMENT_TARGET=production npm run build:cloudflare && wrangler deploy --config wrangler.jsonc"
   },
   "dependencies": {
-    "@hookform/resolvers": "^3.10.0",
-    "@mendable/firecrawl-js": "^1.29.3",
+    "@hookform/resolvers": "^5.2.2",
     "@phosphor-icons/react": "^2.1.7",
     "@radix-ui/react-accordion": "^1.2.0",
     "@radix-ui/react-alert-dialog": "^1.1.1",
@@ -76,7 +75,7 @@
     "tailwindcss-animate": "^1.0.7",
     "vaul": "^1.1.2",
     "web-vitals": "^5.1.0",
-    "zod": "^3.23.8"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260928.1",
@@ -97,12 +96,12 @@
     "globals": "^15.9.0",
     "jsdom": "^29.0.0",
     "postcss": "^8.4.47",
+    "react-router-dom": "^7.18.7",
     "tailwindcss": "^3.4.11",
     "typescript": "^5.5.3",
     "typescript-eslint": "^8.0.1",
     "vite": "^8.3.5",
     "vitest": "^4.1.12",
-    "wrangler": "4.166.0",
-    "react-router-dom": "^6.26.2"
+    "wrangler": "4.171.0"
   }
 }
