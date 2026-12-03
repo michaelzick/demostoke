@@ -6,6 +6,6 @@
     "incremental": true,
     "plugins": [{ "name": "next" }]
   },
-  "include": ["next-env.d.ts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts", "src", "*.config.ts"],
+  "include": ["next-env.d.ts", "worker-configuration.d.ts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts", "src", "*.config.ts"],
   "exclude": ["node_modules"]
 }

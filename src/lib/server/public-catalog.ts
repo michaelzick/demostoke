@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { getCloudflareContext } from '@opennextjs/cloudflare';
 import { cache } from 'react';
+import { readPublicIndex } from './index-cache';
+import { PUBLIC_SITE_URL } from '@/lib/seo/publicMetadata';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '@/integrations/supabase/config.js';
 import type { Database } from '@/integrations/supabase/types';
 import { blogPosts } from '@/lib/blog';
@@ -58,10 +60,24 @@ async function filterPublicOwners<T extends { user_id: string }>(rows: T[]) {
   return rows.filter(({ user_id }) => publicIds.has(user_id));
 }
 
-export async function loadGearLinks({ category, ownerId, all = false }:
-  { category?: string; ownerId?: string; all?: boolean } = {}) {
+type GearLinkOptions = { category?: string; ownerId?: string; all?: boolean };
+type GearLink = { href: string; name: string; updatedAt: string };
+
+export async function loadGearLinks(options: GearLinkOptions = {}): Promise<GearLink[]> {
+  // A sitemap miss already refreshes the entire index. Avoid a second freshness window.
+  if (options.all || typeof caches === 'undefined') return queryGearLinks(options);
+  const { env, ctx } = getCloudflareContext();
+  const key = new URL('/_indexes/gear', PUBLIC_SITE_URL);
+  if (options.category) key.searchParams.set('category', options.category);
+  if (options.ownerId) key.searchParams.set('owner', options.ownerId);
+  const response = await readPublicIndex(env.CF_VERSION_METADATA?.id, key, 300,
+    async () => Response.json(await queryGearLinks(options)), (work) => ctx.waitUntil(work));
+  return response.json();
+}
+
+async function queryGearLinks({ category, ownerId, all = false }: GearLinkOptions) {
   const pageSize = all ? 300 : 60;
-  const links: { href: string; name: string; updatedAt: string }[] = [];
+  const links: GearLink[] = [];
   for (let offset = 0; ; offset += pageSize) {
     let query = publicGear().order('updated_at', { ascending: false }).order('id')
       .range(offset, offset + pageSize - 1);
@@ -131,6 +147,22 @@ export const loadBlogPost = cache(async (slug: string) => {
     return catalogUnavailable('blog article');
   }
 });
+
+export async function loadSitemapPosts() {
+  const { data, error } = await catalog.from('blog_posts').select('id,slug,published_at')
+    .eq('status', 'published');
+  if (error) catalogUnavailable('sitemap posts');
+  const posts = new Map(blogPosts.map((post) => [post.id, post.publishedAt]));
+  for (const row of data) posts.set(row.slug || row.id, row.published_at);
+  return posts;
+}
+
+export async function loadSitemapEvents() {
+  const { data, error } = await catalog.from('demo_calendar').select('title,event_date,event_time,updated_at')
+    .order('event_date', { ascending: true, nullsFirst: false }).order('id');
+  if (error) catalogUnavailable('sitemap events');
+  return data;
+}
 
 const blogListColumns = 'id, slug, title, excerpt, category, author, author_id, published_at, read_time, hero_image, thumbnail, video_embed, tags';
 export const loadBlogIndex = cache(async () => {

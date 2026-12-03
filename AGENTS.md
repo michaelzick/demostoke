@@ -402,6 +402,6 @@ Documented in `demostoke-gear-adder/demostoke_seed_batches/arizona_mountain_bike
 - Prescott, Show Low/Pinetop, Phoenix metro, Cave Creek — not yet researched
 
 ## Cloudflare Hosting
-- `wrangler.jsonc` deploys the `demostoke` Worker with assets from `.open-next/assets`. Requests reach the Worker for redirects and preview headers.
+- `wrangler.jsonc` deploys the `demostoke` Worker with assets from `.open-next/assets`. The Worker redirects apex requests before serving immutable chunks directly through ASSETS. The build applies the same security and preview headers to those assets. Sitemap GET/HEAD responses and public gear indexes use the per-location Workers Cache API, scoped by deployment version, for one hour and five minutes respectively.
 - Configure the public Supabase variables in Workers Builds Previews Base. Configure the migration branch with the preview command `npm run deploy:preview`. See [hosting and rollback](docs/cloudflare-hosting.md).
 - The retained DigitalOcean app contains unrelated ZICK ONE ZERO components and can serve its existing rollback revision. Supabase remains the backend.
