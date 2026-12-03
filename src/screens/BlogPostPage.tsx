@@ -1,5 +1,6 @@
 'use client';
 
+import { formatPublicationDate } from "@/lib/blog/publicationDate";
 import { useParams, Link } from "@/lib/navigation";
 import { useQuery } from "@tanstack/react-query";
 import usePageMetadata from "@/hooks/usePageMetadata";
@@ -209,15 +210,6 @@ const BlogPostPage = () => {
     );
   }
 
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-      timeZone: "UTC",
-    });
-  };
-
   const getCategoryColor = (category: string) => {
     const colors = {
       "gear reviews": "bg-rose-500 text-white hover:bg-rose-600",
@@ -289,7 +281,7 @@ const BlogPostPage = () => {
                   </Link>
                   <div className="flex items-center text-sm text-muted-foreground">
                     <Calendar className="h-3 w-3 mr-1" />
-                    {formatDate(post.publishedAt)}
+                    {formatPublicationDate(post.publishedAt)}
                   </div>
                 </div>
               </div>
