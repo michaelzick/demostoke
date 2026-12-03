@@ -13,7 +13,9 @@ Production deploys use `main`. The main repository pins Wrangler in its lockfile
 
 ## Main application
 
-OpenNext builds DemoStoke's Next.js App Router into `.open-next`. The custom Worker entrypoint implements the apex redirect and maps known upstream catalog failures to retryable 503 responses. Next.js owns application routes and metadata. The existing production Worker name and custom domains identify the same service across the migration.
+OpenNext builds DemoStoke's Next.js App Router into `.open-next`. The custom Worker entrypoint implements the apex redirect and maps known upstream catalog failures to retryable 503 responses. For `/_next/static/*`, the Worker checks the apex host and then calls the asset binding directly. Path-only asset-first exclusions bypass the apex redirect. The build writes the immutable cache directive, security headers, and preview robots policy to the static assets manifest. Next.js owns application routes and metadata.
+
+The Workers Cache API stores the public sitemap for one hour and filtered public gear indexes for five minutes in each data center. The Worker version ID separates deployments, including branch previews. A sitemap cache miss reads current inventory and public owners. A catalog failure returns a retryable 503 and leaves the cache empty. The existing production Worker name and custom domains identify the same service across the migration.
 
 ## Preview builds
 

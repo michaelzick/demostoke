@@ -1,6 +1,7 @@
 import { loadNextEnvironment } from './next-env.mjs';
 import { execFileSync } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { publicResponseHeaders } from './public-headers.mjs';
+import { appendFileSync, rmSync } from 'node:fs';
 
 const { target, supabaseUrl: url, publishableKey: key } = loadNextEnvironment();
 const endpoint = URL.parse(url);
@@ -34,6 +35,12 @@ try {
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: key,
     },
   });
+  const headers = [
+    ...publicResponseHeaders(target, url),
+    { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+  ];
+  appendFileSync('.open-next/assets/_headers',
+    '\n/_next/static/*\n' + headers.map(({ key, value }) => `  ${key}: ${value}`).join('\n') + '\n');
 } finally {
   // Next standalone and OpenNext can copy the root tooling env into their output.
   // Workers gets private runtime settings from bindings.
