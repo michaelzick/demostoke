@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import { filterHighResolutionGearImageResults } from "../_shared/googleImageFilters.ts";
 import { timingSafeEqualString } from "../_shared/timingSafeEqual.ts";
 

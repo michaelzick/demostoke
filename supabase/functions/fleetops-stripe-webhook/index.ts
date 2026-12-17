@@ -1,5 +1,5 @@
 import Stripe from "https://esm.sh/stripe@17?target=deno";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 
 const stripe = new Stripe(Deno.env.get("FLEETOPS_STRIPE_SECRET_KEY")!, {
   apiVersion: "2024-12-18.acacia",
@@ -208,8 +208,8 @@ Deno.serve(async (req: Request) => {
       signature!,
       Deno.env.get("FLEETOPS_STRIPE_WEBHOOK_SECRET")!
     );
-  } catch (err) {
-    return new Response(`Webhook Error: ${err.message}`, {
+  } catch {
+    return new Response("Unable to verify webhook signature.", {
       status: 400,
       headers: corsHeaders,
     });

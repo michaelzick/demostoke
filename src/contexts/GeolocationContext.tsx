@@ -1,13 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from 'react';
 
-const CACHE_KEY = 'userLocation';
-const CACHE_TTL_MS = 300_000; // 5 minutes
-
-interface CachedLocation {
-  latitude: number;
-  longitude: number;
-  timestamp: number;
-}
+const CACHE_TTL_MS = 300_000; // The browser may reuse a recent fix when explicitly asked.
 
 export interface GeolocationState {
   latitude: number | null;
@@ -22,75 +15,25 @@ interface GeolocationContextValue extends GeolocationState {
   requestLocation: () => void;
 }
 
-function readCache(): CachedLocation | null {
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const parsed: CachedLocation = JSON.parse(raw);
-    if (
-      Number.isFinite(parsed.latitude) &&
-      Number.isFinite(parsed.longitude) &&
-      Number.isFinite(parsed.timestamp) &&
-      Date.now() - parsed.timestamp <= CACHE_TTL_MS
-    ) {
-      return parsed;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function writeCache(latitude: number, longitude: number): void {
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ latitude, longitude, timestamp: Date.now() }));
-  } catch {
-    // silently ignore
-  }
-}
-
 const GeolocationContext = createContext<GeolocationContextValue | null>(null);
 
 export const GeolocationProvider = ({ children }: { children: ReactNode }) => {
-  const [state, setState] = useState<GeolocationState>(() => {
-    if (typeof window !== 'undefined') {
-      const cached = readCache();
-      if (cached) {
-        return {
-          latitude: cached.latitude,
-          longitude: cached.longitude,
-          error: null,
-          loading: false,
-          permissionDenied: false,
-          permissionState: 'granted',
-        };
-      }
-    }
-    return {
-      latitude: null,
-      longitude: null,
-      error: null,
-      loading: false,
-      permissionDenied: false,
-      permissionState: 'idle',
-    };
+  const [state, setState] = useState<GeolocationState>({
+    latitude: null,
+    longitude: null,
+    error: null,
+    loading: false,
+    permissionDenied: false,
+    permissionState: 'idle',
   });
 
-  // Re-check cache after hydration (handles SSR)
   useEffect(() => {
-    if (state.permissionState !== 'idle') return;
-    const cached = readCache();
-    if (cached) {
-      setState({
-        latitude: cached.latitude,
-        longitude: cached.longitude,
-        error: null,
-        loading: false,
-        permissionDenied: false,
-        permissionState: 'granted',
-      });
+    // Discard coordinates persisted by older versions, even if still fresh.
+    try {
+      localStorage.removeItem('userLocation');
+    } catch {
+      // Storage can be unavailable in private browsing.
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const requestLocation = useCallback(() => {
@@ -110,7 +53,6 @@ export const GeolocationProvider = ({ children }: { children: ReactNode }) => {
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
-        writeCache(latitude, longitude);
         setState({
           latitude,
           longitude,

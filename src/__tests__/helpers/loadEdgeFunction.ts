@@ -60,8 +60,8 @@ export function loadEdgeFunction(name: string, mocks: {
           },
         };
       }
-      if (specifier.includes("/zod@")) return { z };
-      if (specifier.includes("/resend@")) {
+      if (specifier.startsWith("npm:zod@")) return { z };
+      if (specifier.startsWith("npm:resend@")) {
         return {
           Resend: class {
             emails = { send: mocks.sendEmail };

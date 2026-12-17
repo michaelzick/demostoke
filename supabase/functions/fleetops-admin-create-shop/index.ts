@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -36,7 +36,7 @@ function createUniqueShopSlug(shopName: string) {
     .slice(2, 6)}`;
 }
 
-async function insertShopWithUniqueSlug(adminClient: ReturnType<typeof createClient>, ownerId: string, shopName: string, email: string) {
+async function insertShopWithUniqueSlug(adminClient: SupabaseClient, ownerId: string, shopName: string, email: string) {
   let lastError: unknown = null;
 
   for (let attempt = 0; attempt < 5; attempt += 1) {

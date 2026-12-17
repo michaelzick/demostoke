@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { Resend } from "https://esm.sh/resend@2.0.0";
+import { Resend } from "npm:resend@6.45.0";
 import { errorResponse, HttpError, readJson } from "../_shared/http.ts";
 import { contactRequest, validate } from "../_shared/requestValidation.ts";
 
@@ -42,7 +42,7 @@ const handler = async (req: Request): Promise<Response> => {
         <div><strong>Message:</strong><p>${escapeHtml(message).replace(/\r?\n/g, "<br>")}</p></div>
         <hr><p><em>This message was sent via the DemoStoke contact form.</em></p>
       `,
-      reply_to: email,
+      replyTo: email,
     });
     if (emailResponse.error || !emailResponse.data?.id) {
       throw new HttpError(502, "Failed to send message. Please try again.");

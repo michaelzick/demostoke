@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -105,7 +105,7 @@ function isDemoLightspeedConnection(connection: Record<string, unknown>) {
 }
 
 async function findTargetShop(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient,
   requestedShopId?: string
 ) {
   if (requestedShopId) {
@@ -142,7 +142,7 @@ async function findTargetShop(
 }
 
 async function ensureConnection(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient,
   shopId: string,
   provider: "lightspeed" | "booqable",
   credentials: Record<string, string>,
@@ -193,7 +193,7 @@ async function ensureConnection(
   return data;
 }
 
-async function nextSequence(supabase: ReturnType<typeof createClient>) {
+async function nextSequence(supabase: SupabaseClient) {
   const { data, error } = await supabase
     .from("fleetops_pos_inventory_seed_runs")
     .select("generated_sequence")
@@ -440,6 +440,6 @@ Deno.serve(async (req: Request) => {
         .eq("id", runId);
     }
 
-    return jsonResponse({ error: message }, 500);
+    return jsonResponse({ error: "Unable to seed demo inventory" }, 500);
   }
 });

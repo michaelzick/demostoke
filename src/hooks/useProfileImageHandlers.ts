@@ -64,15 +64,13 @@ export const useProfileImageHandlers = ({
       }
 
       // Delete old profile image if it exists and is from profile-images bucket
-      if (profileImage && profileImage.includes('profile-images') && !profileImage.includes('dicebear.com')) {
-        console.log('Deleting old profile image:', profileImage);
+      if (profileImage) {
         await deleteProfileImage(profileImage, user.id);
       }
 
       // Upload the new image
       console.log('Uploading new profile image');
       const imageUrl = await uploadProfileImage(file, user.id);
-      console.log('Upload successful, URL:', imageUrl);
 
       // Update the avatar_url in the database while preserving existing role and name
       const { error } = await supabase
@@ -163,7 +161,7 @@ export const useProfileImageHandlers = ({
       }
 
       // Delete the current profile image if it exists and is from profile-images bucket
-      if (profileImage && profileImage.includes('profile-images') && !profileImage.includes('dicebear.com')) {
+      if (profileImage) {
         await deleteProfileImage(profileImage, user.id);
       }
 

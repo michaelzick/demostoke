@@ -20,8 +20,8 @@ vi.mock("../hooks/useDynamicDistance");
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** Seed localStorage with a stale entry (older than 5 minutes). */
-function seedStaleCache(ageMs: number) {
+/** Seed localStorage with a legacy entry. */
+function seedLegacyCache(ageMs: number) {
   const staleTimestamp = Date.now() - ageMs;
   localStorage.setItem(
     "userLocation",
@@ -94,7 +94,7 @@ describe("Property 1: No auto-request on mount without cache", () => {
         fc.integer({ min: 300_000, max: 86_400_000 }),
         (staleAgeMs) => {
           localStorage.clear();
-          seedStaleCache(staleAgeMs);
+          seedLegacyCache(staleAgeMs);
           getCurrentPositionMock.mockClear();
 
           const { unmount } = renderHook(() => useGeolocation(), { wrapper: GeolocationProvider });
@@ -110,20 +110,15 @@ describe("Property 1: No auto-request on mount without cache", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Property 6 — Fresh cache skips permission prompt
+// Property 6 — Legacy coordinates are discarded
 // ---------------------------------------------------------------------------
 
 /**
- * Property 6: Fresh cache skips permission prompt
+ * Property 6: Legacy coordinates are discarded
  *
- * For any `localStorage` entry with key `userLocation` whose `timestamp` is less than
- * 300,000 ms ago, mounting `useGeolocation` SHALL NOT call
- * `navigator.geolocation.getCurrentPosition` and SHALL hydrate state with the cached
- * coordinates.
- *
- * Validates: Requirements 2.3, 2.4
+ * Even a fresh entry must not imply present consent to use a location.
  */
-describe("Property 6: Fresh cache skips permission prompt", () => {
+describe("Property 6: Legacy coordinates are discarded", () => {
   let getCurrentPositionMock: ReturnType<typeof vi.fn>;
   const fixedNow = new Date("2026-01-01T00:00:00.000Z");
 
@@ -149,7 +144,7 @@ describe("Property 6: Fresh cache skips permission prompt", () => {
     localStorage.clear();
   });
 
-  it("property: fresh cache hydrates state and skips getCurrentPosition (100 runs)", () => {
+  it("property: fresh legacy cache is cleared without requesting permission (100 runs)", () => {
     fc.assert(
       fc.property(
         fc.float({ min: -90, max: 90, noNaN: true }),
@@ -168,9 +163,10 @@ describe("Property 6: Fresh cache skips permission prompt", () => {
           const { result, unmount } = renderHook(() => useGeolocation(), { wrapper: GeolocationProvider });
 
           expect(getCurrentPositionMock).not.toHaveBeenCalled();
-          expect(result.current.permissionState).toBe("granted");
-          expect(result.current.latitude).toBeCloseTo(lat, 10);
-          expect(result.current.longitude).toBeCloseTo(lng, 10);
+          expect(result.current.permissionState).toBe("idle");
+          expect(result.current.latitude).toBeNull();
+          expect(result.current.longitude).toBeNull();
+          expect(localStorage.getItem("userLocation")).toBeNull();
 
           unmount();
         }
@@ -181,19 +177,15 @@ describe("Property 6: Fresh cache skips permission prompt", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Property 5 — Location cached after grant
+// Property 5 — Location stays in memory after grant
 // ---------------------------------------------------------------------------
 
 /**
- * Property 5: Location cached after grant
+ * Property 5: Location stays in memory after grant
  *
- * For any coordinates returned by a successful geolocation call,
- * `localStorage.getItem('userLocation')` SHALL contain those coordinates and a
- * `timestamp` field after the call resolves.
- *
- * Validates: Requirements 2.2
+ * Share the position with consumers without writing it to browser storage.
  */
-describe("Property 5: Location cached after grant", () => {
+describe("Property 5: Location stays in memory after grant", () => {
   beforeEach(async () => {
     const real = await vi.importActual<typeof import("../hooks/useGeolocation")>("../hooks/useGeolocation");
     vi.mocked(useGeolocation).mockImplementation(real.useGeolocation);
@@ -206,7 +198,7 @@ describe("Property 5: Location cached after grant", () => {
     localStorage.clear();
   });
 
-  it("property: localStorage contains lat/lng/timestamp after successful geolocation (100 runs)", () => {
+  it("property: coordinates are available only in memory after a grant (100 runs)", () => {
     /**
      * Validates: Requirements 2.2
      */
@@ -244,13 +236,14 @@ describe("Property 5: Location cached after grant", () => {
             result.current.requestLocation();
           });
 
-          const raw = localStorage.getItem("userLocation");
-          expect(raw).not.toBeNull();
-
-          const cached = JSON.parse(raw!);
-          expect(cached.latitude).toBeCloseTo(lat, 10);
-          expect(cached.longitude).toBeCloseTo(lng, 10);
-          expect(typeof cached.timestamp).toBe("number");
+          expect(result.current.permissionState).toBe("granted");
+          expect(result.current.latitude).toBeCloseTo(lat, 10);
+          expect(result.current.longitude).toBeCloseTo(lng, 10);
+          expect(localStorage.getItem("userLocation")).toBeNull();
+          expect(sessionStorage.getItem("userLocation")).toBeNull();
+          expect(getCurrentPositionMock).toHaveBeenCalledWith(
+            expect.any(Function), expect.any(Function), expect.objectContaining({ maximumAge: 300_000 })
+          );
 
           unmount();
         }

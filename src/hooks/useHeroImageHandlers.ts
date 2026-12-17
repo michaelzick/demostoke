@@ -51,15 +51,13 @@ export const useHeroImageHandlers = ({
       console.log('Starting hero image upload for user:', user.id);
       
       // Delete old hero image if it exists and is from profile-images bucket
-      if (heroImage && heroImage.includes('profile-images') && !heroImage.includes('dicebear.com')) {
-        console.log('Deleting old hero image:', heroImage);
+      if (heroImage) {
         await deleteProfileImage(heroImage, user.id);
       }
 
       // Upload the new hero image
       console.log('Uploading new hero image');
       const imageUrl = await uploadProfileImage(file, user.id);
-      console.log('Hero image upload successful, URL:', imageUrl);
 
       // Update the hero_image_url in the database
       const { error } = await supabase
@@ -104,7 +102,7 @@ export const useHeroImageHandlers = ({
 
     try {
       // Delete the current hero image if it exists and is from profile-images bucket
-      if (heroImage && heroImage.includes('profile-images') && !heroImage.includes('dicebear.com')) {
+      if (heroImage) {
         await deleteProfileImage(heroImage, user.id);
       }
 

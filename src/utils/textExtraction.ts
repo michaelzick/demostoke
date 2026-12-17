@@ -2,22 +2,13 @@
  * Utility functions for extracting and processing text content from various formats
  */
 
+import { fromHtml } from 'hast-util-from-html';
+import { plainText } from '../../supabase/functions/_shared/plainText';
 import { detectContentFormat } from './contentFormatDetection';
 
-/**
- * Safely strips HTML tags from content using DOMParser (XSS-safe)
- */
-export const stripHtmlTags = (html: string): string => {
-  try {
-    // Use DOMParser for safe HTML parsing (prevents XSS)
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(html, 'text/html');
-    return doc.body.textContent || doc.documentElement.textContent || '';
-  } catch (error) {
-    console.warn('Failed to parse HTML content, falling back to text:', error);
-    return html;
-  }
-};
+// The result is plain text for React text children and word counts, never HTML.
+export const stripHtmlTags = (html: string): string =>
+  typeof html === 'string' && html ? plainText(fromHtml(html, { fragment: true })) : '';
 
 /**
  * Removes markdown formatting syntax from text
