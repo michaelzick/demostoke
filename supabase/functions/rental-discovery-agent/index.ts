@@ -5,7 +5,7 @@ import { validate, discoveryRequest } from "../_shared/requestValidation.ts";
 // Orchestrates 4 agents to discover, scrape, parse, and store ski/snowboard/surfboard/mountain bike rental shops
 
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",

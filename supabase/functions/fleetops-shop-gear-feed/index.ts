@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.119.2";
 import {
   createWidgetViewer,
   resolveWidgetCheckoutMode,
@@ -223,7 +223,7 @@ function parsePublicStoragePath(value: string, baseOrigin: string) {
 }
 
 async function resolveCallerRoles(
-  supabase: ReturnType<typeof createClient>,
+  supabase: SupabaseClient,
   authHeader: string | null
 ) {
   if (!authHeader) return [];
@@ -642,10 +642,10 @@ Deno.serve(async (req: Request) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       }
     );
-  } catch (error) {
+  } catch {
     return new Response(
       JSON.stringify({
-        error: error?.message ?? "Failed to load shop gear feed.",
+        error: "Failed to load shop gear feed.",
       }),
       {
         status: 500,

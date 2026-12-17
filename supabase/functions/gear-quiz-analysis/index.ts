@@ -1,3 +1,5 @@
+import { fromHtml } from "npm:hast-util-from-html@2.1.0";
+import { encodeQuizText, plainText } from "../_shared/plainText.ts";
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
@@ -46,26 +48,15 @@ const FIELD_LIMITS = {
   age: { min: 5, max: 100 }
 };
 
-const sanitizeText = (input: string): string => {
-  if (!input) return '';
-  return input
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/<[^>]*>/g, '')
-    .replace(/[<>&]/g, (match) => {
-      const escapeMap: { [key: string]: string } = {
-        '<': '&lt;', '>': '&gt;', '&': '&amp;'
-      };
-      return escapeMap[match] || match;
-    })
-    .trim();
-};
+const sanitizeText = (input: string): string =>
+  typeof input === 'string' && input ? encodeQuizText(plainText(fromHtml(input, { fragment: true }))) : '';
 
 const validateQuizData = (data: QuizData): { isValid: boolean; error?: string } => {
   const requiredFields = ['category', 'height', 'weight', 'age', 'sex', 'skillLevel', 'locations', 'currentGear'];
 
   for (const field of requiredFields) {
     const value = data[field as keyof QuizData];
-    if (!value || (typeof value === 'string' && !value.trim())) {
+    if (typeof value !== 'string' || !value.trim()) {
       return { isValid: false, error: `${field} is required` };
     }
   }
@@ -102,7 +93,6 @@ serve(async (req) => {
 
   try {
     const rawData = await req.json();
-    console.log('Received quiz data:', rawData);
 
     const validation = validateQuizData(rawData);
     if (!validation.isValid) {
@@ -236,14 +226,12 @@ serve(async (req) => {
     });
 
     if (!response.ok) {
-      const errorData = await response.text();
-      console.error(`OpenAI API error: ${response.status} - ${errorData}`);
+      console.error(`OpenAI API error: ${response.status}`);
       throw new Error(`OpenAI API error: ${response.status}`);
     }
 
     const aiResponse = await response.json();
     const analysisResult = aiResponse.choices[0].message.content.trim();
-    console.log('Raw AI response:', analysisResult);
 
     let parsedResult;
     try {
@@ -265,9 +253,8 @@ serve(async (req) => {
         validIds
       );
 
-      console.log('Successfully parsed JSON response, matchedIds:', parsedResult.matchedIds);
-    } catch (parseError) {
-      console.error('JSON parsing failed:', parseError);
+    } catch {
+      console.error('Could not parse quiz recommendations');
 
       let fallbackDescription = analysisResult;
       const descriptionMatch = analysisResult.match(/"description":\s*"([^"]+)"/);

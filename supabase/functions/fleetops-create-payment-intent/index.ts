@@ -1,5 +1,5 @@
 import Stripe from "https://esm.sh/stripe@17?target=deno";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 import {
   createWidgetViewer,
   resolveWidgetCheckoutMode,
@@ -176,7 +176,7 @@ Deno.serve(async (req: Request) => {
         ? body.customerPhone.trim()
         : null;
     const addOnIds = Array.isArray(body.addOnIds)
-      ? [...new Set(body.addOnIds.filter((value) => typeof value === "string"))]
+      ? [...new Set(body.addOnIds.filter((value: unknown): value is string => typeof value === "string"))]
       : [];
 
     if (!shopId || !equipmentId) {

@@ -1,4 +1,4 @@
-import { z } from "https://esm.sh/zod@3.25.76";
+import { z } from "npm:zod@4.6.7";
 import { HttpError } from "./http.ts";
 
 export function validate<T extends z.ZodTypeAny>(

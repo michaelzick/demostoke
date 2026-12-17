@@ -260,6 +260,7 @@ describe("anonymous contact form", () => {
     );
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ success: true });
+    expect(sendEmail.mock.calls[0][0].replyTo).toBe(contact.email);
     expect(sendEmail.mock.calls[0][0].html).toContain("&lt;b&gt;Ada&lt;/b&gt;");
     expect(sendEmail.mock.calls[0][0].html).toContain(
       "&lt;img src=x onerror=&quot;void 0&quot;&gt;<br>Hello",

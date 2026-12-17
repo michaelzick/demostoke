@@ -31,24 +31,17 @@ export const uploadProfileImage = async (file: File, userId: string): Promise<st
   return urlData.publicUrl;
 };
 
-export const deleteProfileImage = async (imageUrl: string, _userId: string): Promise<void> => {
-  // Extract the file path from the URL
-  const urlParts = imageUrl.split('/');
-  const bucketIndex = urlParts.findIndex(part => part === 'profile-images');
-  
-  if (bucketIndex === -1) {
-    console.log('Image is not from profile-images bucket, skipping deletion');
-    return;
-  }
+export const deleteProfileImage = async (imageUrl: string, userId: string): Promise<void> => {
+  const bucket = supabase.storage.from('profile-images');
+  const prefix = new URL(bucket.getPublicUrl(userId + '/').data.publicUrl);
+  if (!URL.canParse(imageUrl)) return;
+  const image = new URL(imageUrl);
+  if (image.origin !== prefix.origin || !image.pathname.startsWith(prefix.pathname)) return;
 
-  const filePath = urlParts.slice(bucketIndex + 1).join('/');
-  
-  console.log('Deleting profile image from profile-images bucket:', filePath);
-
-  // Delete the file from Supabase storage
-  const { error } = await supabase.storage
-    .from('profile-images')
-    .remove([filePath]);
+  // Only remove a direct child created by uploadProfileImage for this account.
+  const filename = image.pathname.slice(prefix.pathname.length);
+  if (!/^profile-\d+\.[a-z0-9]+$/i.test(filename)) return;
+  const { error } = await bucket.remove([userId + '/' + filename]);
 
   if (error) {
     console.error('Profile image deletion error:', error);

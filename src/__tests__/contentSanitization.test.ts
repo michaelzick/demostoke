@@ -1,3 +1,4 @@
+import { sanitizeText } from "../utils/quizValidation";
 import { describe, it, expect } from "vitest";
 import {
   sanitizeForDisplay,
@@ -21,16 +22,20 @@ describe("contentSanitization", () => {
       expect(sanitizeForDisplay("<b>Bold</b> <i>Italic</i>")).toBe("Bold Italic");
     });
 
-    it("should escape specific dangerous characters but decode standard entities", () => {
-      // It removes tags first, so <b onload="x"> becomes empty
-      // Note: The implementation currently decodes &lt;, &gt;, &amp; back to <, >, &
-      expect(sanitizeForDisplay("A < B and B > C & D")).toBe("A  C & D");
+    it("retains comparisons and decodes entities as text", () => {
+      expect(sanitizeForDisplay("A < B and B > C & D")).toBe("A < B and B > C & D");
+      expect(sanitizeForDisplay("This &#x27;is&#x27; a &quot;quote&quot;")).toBe(`This 'is' a "quote"`);
     });
 
-    it("should decode existing HTML entities", () => {
-      // Due to the order of replacement operations in the current implementation,
-      // entities like &#x27; and &quot; actually get left as they are.
-      expect(sanitizeForDisplay("This &#x27;is&#x27; a &quot;quote&quot;")).toBe("This &#x27;is&#x27; a &quot;quote&quot;");
+    it("drops non-content subtrees, including unclosed scripts", () => {
+      expect(sanitizeForDisplay("<style>hidden</style><b>keep</b><ScRiPt>hidden")).toBe("keep");
+      expect(sanitizeForDisplay("<svg><text>hidden</text></svg>visible")).toBe("visible");
+    });
+
+    it("encodes quiz input once when it passes through both validators", () => {
+      const text = sanitizeText("<b>A &amp; B</b> < 5<script>hidden</script>");
+      expect(text).toBe("A &amp; B &lt; 5");
+      expect(sanitizeText(text)).toBe(text);
     });
   });
 
@@ -70,7 +75,7 @@ describe("contentSanitization", () => {
 
       expect(sanitized.recommendations[0].title).toBe("Awesome Board");
       expect(sanitized.recommendations[0].description).toBe("Great board");
-      expect(sanitized.recommendations[0].suitableFor).toBe("Beginners &amp; pros");
+      expect(sanitized.recommendations[0].suitableFor).toBe("Beginners & pros");
       expect(sanitized.recommendations[0].keyFeatures).toEqual(["Feature 1", "Feature 2"]);
       expect(sanitized.recommendations[0].price).toBe(100);
       

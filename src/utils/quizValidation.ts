@@ -1,4 +1,5 @@
-// Quiz input validation and sanitization utilities
+import { encodeQuizText } from '../../supabase/functions/_shared/plainText';
+import { stripHtmlTags } from './textExtraction';
 
 export interface ValidationResult {
   isValid: boolean;
@@ -14,23 +15,7 @@ export const FIELD_LIMITS = {
   age: { min: 5, max: 100 }
 };
 
-// Sanitize text input to prevent XSS and unwanted characters
-export const sanitizeText = (input: string): string => {
-  if (!input) return '';
-
-  return input
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '') // Remove script tags
-    .replace(/<[^>]*>/g, '') // Remove HTML tags
-    .replace(/[<>&]/g, (match) => { // Only escape truly dangerous characters for HTML injection
-      const escapeMap: { [key: string]: string } = {
-        '<': '&lt;',
-        '>': '&gt;',
-        '&': '&amp;'
-      };
-      return escapeMap[match] || match;
-    })
-    .trim();
-};
+export const sanitizeText = (input: string): string => encodeQuizText(stripHtmlTags(input));
 
 // Validate text fields with length limits
 export const validateTextField = (value: string, fieldName: string, maxLength: number): ValidationResult => {
