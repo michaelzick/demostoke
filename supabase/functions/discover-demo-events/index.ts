@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
-import { createClient } from "npm:@supabase/supabase-js@2.119.2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { timingSafeEqualString } from "../_shared/timingSafeEqual.ts";
 
 const corsHeaders = {

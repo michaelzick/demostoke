@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.119.2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
 const SENDGRID_API_KEY = Deno.env.get("FLEETOPS_SENDGRID_API_KEY")!;
 const FROM_EMAIL = Deno.env.get("FLEETOPS_FROM_EMAIL") || "bookings@demostoke.com";
