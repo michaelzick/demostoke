@@ -1,4 +1,4 @@
-import { createClient } from "npm:@supabase/supabase-js@2.119.2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import { HttpError } from "./http.ts";
 
 /** Verify the caller before paid requests or writes. The returned client honors RLS. */

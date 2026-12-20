@@ -1,5 +1,5 @@
 import Stripe from "https://esm.sh/stripe@17?target=deno";
-import { createClient } from "npm:@supabase/supabase-js@2.119.2";
+import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 import {
   createWidgetViewer,
   resolveWidgetCheckoutMode,
