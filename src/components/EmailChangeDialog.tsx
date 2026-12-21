@@ -19,11 +19,9 @@ export const EmailChangeDialog = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    let urlMessage = null;
-
     // Check URL search parameters first
     const urlParams = new URLSearchParams(location.search);
-    urlMessage = urlParams.get("message");
+    let urlMessage = urlParams.get("message");
 
     // If not found in search params, check the hash fragment
     if (!urlMessage && location.hash) {

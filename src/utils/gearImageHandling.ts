@@ -34,8 +34,8 @@ export const handleGearImageUpload = async ({
       console.log('Image uploaded successfully:', finalImageUrl);
     } catch (error: unknown) {
       console.error('Image upload failed:', error);
-      throw new Error(error instanceof Error ? error.message : "Failed to upload image. Using DS logo instead.");
-      // Continue with DS logo if upload fails
+      if (error instanceof Error) throw error;
+      throw new Error("Failed to upload image. Using DS logo instead.", { cause: error });
     }
   }
 
