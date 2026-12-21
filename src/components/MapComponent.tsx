@@ -279,7 +279,7 @@ const MapComponent = ({
         className={`w-full h-full${!interactive ? ' pointer-events-none' : ''}`}
       />
       {showLoading && (
-        <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center">
+        <div className="absolute inset-0 bg-white/75 flex items-center justify-center">
           <LoadingSpinner />
         </div>
       )}

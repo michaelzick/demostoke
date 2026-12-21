@@ -241,7 +241,7 @@ export function BlogCreateSidebar({ title, excerpt, content, category }: BlogCre
                 <div className="space-y-2">
                   {seoAnalysis.suggestions.map((suggestion, index) => (
                     <div key={index} className="flex items-start gap-2 text-xs">
-                      <AlertCircle className="h-3 w-3 mt-0.5 text-amber-500 flex-shrink-0" />
+                      <AlertCircle className="h-3 w-3 mt-0.5 text-amber-500 shrink-0" />
                       <span className="text-muted-foreground">{suggestion}</span>
                     </div>
                   ))}
@@ -292,23 +292,23 @@ export function BlogCreateSidebar({ title, excerpt, content, category }: BlogCre
             <CardContent>
               <div className="space-y-2 text-xs text-muted-foreground">
                 <div className="flex items-start gap-2">
-                  <div className="w-1 h-1 bg-current rounded-full mt-2 flex-shrink-0"></div>
+                  <div className="w-1 h-1 bg-current rounded-full mt-2 shrink-0"></div>
                   <span>Include target keywords in title and first paragraph</span>
                 </div>
                 <div className="flex items-start gap-2">
-                  <div className="w-1 h-1 bg-current rounded-full mt-2 flex-shrink-0"></div>
+                  <div className="w-1 h-1 bg-current rounded-full mt-2 shrink-0"></div>
                   <span>Use header tags (H2, H3) to structure content</span>
                 </div>
                 <div className="flex items-start gap-2">
-                  <div className="w-1 h-1 bg-current rounded-full mt-2 flex-shrink-0"></div>
+                  <div className="w-1 h-1 bg-current rounded-full mt-2 shrink-0"></div>
                   <span>Aim for 1500+ words for comprehensive coverage</span>
                 </div>
                 <div className="flex items-start gap-2">
-                  <div className="w-1 h-1 bg-current rounded-full mt-2 flex-shrink-0"></div>
+                  <div className="w-1 h-1 bg-current rounded-full mt-2 shrink-0"></div>
                   <span>Include relevant internal and external links</span>
                 </div>
                 <div className="flex items-start gap-2">
-                  <div className="w-1 h-1 bg-current rounded-full mt-2 flex-shrink-0"></div>
+                  <div className="w-1 h-1 bg-current rounded-full mt-2 shrink-0"></div>
                   <span>Optimize for featured snippets and voice search</span>
                 </div>
               </div>

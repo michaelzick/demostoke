@@ -36,7 +36,7 @@ export function RecentlyViewedCompact({ className }: RecentlyViewedCompactProps)
             <Link
               key={item.id}
               to={detailUrl}
-              className="group flex-shrink-0 snap-start w-20"
+              className="group shrink-0 snap-start w-20"
               title={item.name}
             >
               <div className="w-full h-14 rounded-md overflow-hidden bg-muted border border-border group-hover:border-primary transition-colors">

@@ -204,7 +204,7 @@ const ImageSearchDialog = ({
                           className="bg-white shadow-sm"
                         />
                       </div>
-                      <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-70 text-white text-xs p-1">
+                      <div className="absolute bottom-0 left-0 right-0 bg-black/70 text-white text-xs p-1">
                         <div className="truncate" title={result.source}>
                           {result.source}
                         </div>

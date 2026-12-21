@@ -71,7 +71,7 @@ const SearchDialog = ({ isOpen, onClose }: SearchDialogProps) => {
           value={query}
           onValueChange={setQuery}
           onKeyDown={handleKeyDown}
-          className="flex h-11 w-full rounded-md bg-transparent py-3 text-sm outline-none"
+          className="flex h-11 w-full rounded-md bg-transparent py-3 text-sm outline-hidden"
         />
         {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
       </div>

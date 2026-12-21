@@ -103,7 +103,7 @@ const EquipmentDetailPageMock: React.FC<EquipmentDetailPageMockProps> = ({
 
       {/* Waiver Form Modal */}
       {showWaiver && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 overflow-y-auto">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
           <div className="bg-white dark:bg-zinc-900 rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-2xl font-bold">
@@ -178,7 +178,7 @@ const EquipmentDetailPageMock: React.FC<EquipmentDetailPageMockProps> = ({
             />
             {/* Book Now button: only visible on mobile (columns stacked) */}
             <Button
-              className="block lg:hidden fixed left-0 bottom-0 w-full z-40 rounded-none bg-primary text-primary-foreground font-semibold focus:outline-none h-12"
+              className="block lg:hidden fixed left-0 bottom-0 w-full z-40 rounded-none bg-primary text-primary-foreground font-semibold focus:outline-hidden h-12"
               onClick={handleBookNowClick}
               type="button"
               id="book-now-mobile-button"

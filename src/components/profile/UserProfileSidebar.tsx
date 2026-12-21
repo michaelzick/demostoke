@@ -60,7 +60,7 @@ export const UserProfileSidebar = ({ profile, stats, memberSinceDate, isOwnProfi
                 <h4 className="font-medium text-sm">Contact Information</h4>
                 {(profile.address && (profile.show_address !== false || isOwnProfile)) && (
                   <div className="flex items-start gap-3">
-                    <MapPinIcon className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                    <MapPinIcon className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
                     <div>
                       <a
                         href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address!)}`}
@@ -75,7 +75,7 @@ export const UserProfileSidebar = ({ profile, stats, memberSinceDate, isOwnProfi
                 )}
                 {(profile.phone && (profile.show_phone !== false || isOwnProfile)) && (
                   <div className="flex items-start gap-3">
-                    <PhoneIcon className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                    <PhoneIcon className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
                     <div>
                       <p className="mp-mask text-sm text-muted-foreground">{profile.phone}</p>
                     </div>
@@ -83,7 +83,7 @@ export const UserProfileSidebar = ({ profile, stats, memberSinceDate, isOwnProfi
                 )}
                 {(profile.website && (profile.show_website !== false || isOwnProfile)) && (
                   <div className="flex items-start gap-3">
-                    <GlobeIcon className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                    <GlobeIcon className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
                     <div>
                       <a
                         href={profile.website.startsWith('http') ? profile.website : `https://${profile.website}`}

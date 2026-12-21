@@ -25,7 +25,7 @@
 - Category strategy (September 2026): DemoStoke is surf-first. Surfboards lead every category list, the homepage, site metadata, the explore fallback map center, the quiz default, the gear-review draft mix, and demo-event discovery order. Snowboards, skis, and mountain bikes remain fully supported long-tail categories: do not delete categories, routes, inventory, or content to narrow scope. Riptyde (`https://apps.apple.com/us/app/riptyde/id6793336480`) is the companion surf-forecasting iOS app; its App Store link lives in `src/lib/gearCategories.ts` as `RIPTYDE_APP_STORE_URL` and is the only external app link on the site (hero, footer, `/gear/surfboards`). Every Riptyde link renders through `RiptydeLink` / `RiptydeIcon` in `src/components/RiptydeLink.tsx`, which always shows the app icon (`public/img/logos/riptyde-icon.webp`, a 192px WebP derived from the `riptyde-landing-page` repo icon) next to the link text. Riptyde clicks emit the `riptyde_link_click` event with a `source` property only.
 
 ## Stack and Runtime
-- Node 24, Next.js App Router, React 19, TanStack Query 5, Tailwind CSS, shadcn/ui and Radix.
+- Node 24, Next.js App Router, React 19, TanStack Query 5, Tailwind CSS 4 (PostCSS, with design tokens loaded by `@config` from `src/index.css`), shadcn/ui and Radix.
 - Supabase JS v2 handles auth, database, storage and Edge Functions.
 - OpenNext packages the app for Cloudflare Workers. The local Next dev server listens on port 8080.
 

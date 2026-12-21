@@ -98,7 +98,7 @@ const ContactInfoModal = ({
             <div className="space-y-3">
               {profile?.address && (
                 <div className="flex items-start gap-3">
-                  <MapPinIcon className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                  <MapPinIcon className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
                   <div>
                     <a
                       href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(profile.address)}`}
@@ -123,7 +123,7 @@ const ContactInfoModal = ({
 
               {profile?.phone && (
                 <div className="flex items-start gap-3">
-                  <PhoneIcon className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                  <PhoneIcon className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
                   <div>
                     <a
                       href={`tel:${profile.phone}`}
@@ -146,7 +146,7 @@ const ContactInfoModal = ({
 
               {profile?.website && (
                 <div className="flex items-start gap-3">
-                  <GlobeIcon className="h-4 w-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                  <GlobeIcon className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
                   <div>
                     <a
                       href={profile.website.startsWith('http') ? profile.website : `https://${profile.website}`}

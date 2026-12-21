@@ -87,7 +87,7 @@ const GearOwnerProfilePage = () => {
                     )}
                   </div>
                   <div className="flex items-center bg-yellow-50 text-yellow-700 px-2 py-1 rounded">
-                    <StarIcon className="h-4 w-4 text-yellow-500 fill-yellow-500 mr-1 flex-shrink-0" />
+                    <StarIcon className="h-4 w-4 text-yellow-500 fill-yellow-500 mr-1 shrink-0" />
                     <span className="font-medium">{owner.rating}</span>
                   </div>
                 </div>
@@ -95,23 +95,23 @@ const GearOwnerProfilePage = () => {
                 <div className="mt-4 space-y-3 text-sm">
                   {owner.location && (
                     <div className="flex items-center">
-                      <MapPinIcon className="h-4 w-4 text-slate-500 mr-2 flex-shrink-0" />
+                      <MapPinIcon className="h-4 w-4 text-slate-500 mr-2 shrink-0" />
                       <span className="truncate">{owner.location}</span>
                     </div>
                   )}
                   <div className="flex items-center">
-                    <UsersIcon className="h-4 w-4 text-slate-500 mr-2 flex-shrink-0" />
+                    <UsersIcon className="h-4 w-4 text-slate-500 mr-2 shrink-0" />
                     <span>Response Rate: {owner.responseRate}%</span>
                   </div>
                   {owner.memberSince && (
                     <div className="flex items-center">
-                      <CalendarIcon className="h-4 w-4 text-slate-500 mr-2 flex-shrink-0" />
+                      <CalendarIcon className="h-4 w-4 text-slate-500 mr-2 shrink-0" />
                       <span>Member since {owner.memberSince}</span>
                     </div>
                   )}
                   {owner.website && (
                     <div className="flex items-center">
-                      <GlobeIcon className="h-4 w-4 text-slate-500 mr-2 flex-shrink-0" />
+                      <GlobeIcon className="h-4 w-4 text-slate-500 mr-2 shrink-0" />
                       <a
                         href={
                           owner.website.startsWith("http")
