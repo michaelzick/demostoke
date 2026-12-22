@@ -100,7 +100,7 @@ serve(async (req) => {
     } catch (decodeError: unknown) {
       console.error('Failed to decode image:', decodeError);
       const message = decodeError instanceof Error ? decodeError.message : 'Unknown decode error';
-      throw new Error(`Failed to decode image: ${message}`);
+      throw new Error(`Failed to decode image: ${message}`, { cause: decodeError });
     }
 
     const originalWidth = originalImage.width;
@@ -124,7 +124,7 @@ serve(async (req) => {
       } catch (resizeError: unknown) {
         console.error('Failed to resize image:', resizeError);
         const message = resizeError instanceof Error ? resizeError.message : 'Unknown resize error';
-        throw new Error(`Failed to resize image: ${message}`);
+        throw new Error(`Failed to resize image: ${message}`, { cause: resizeError });
       }
     }
 
@@ -136,7 +136,7 @@ serve(async (req) => {
     } catch (encodeError: unknown) {
       console.error('Failed to encode JPEG:', encodeError);
       const message = encodeError instanceof Error ? encodeError.message : 'Unknown encode error';
-      throw new Error(`Failed to encode JPEG: ${message}`);
+      throw new Error(`Failed to encode JPEG: ${message}`, { cause: encodeError });
     }
 
     const jpegSize = jpegBuffer.byteLength;
