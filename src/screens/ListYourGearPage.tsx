@@ -120,21 +120,21 @@ const ListYourGearPage = () => {
             <CardContent className="space-y-4">
               <div className="space-y-3">
                 <div className="flex items-start gap-3">
-                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />
+                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 shrink-0" />
                   <div>
                     <p className="font-medium">Quick Setup</p>
                     <p className="text-sm text-muted-foreground">Add gear details, photos, and pricing in minutes</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />
+                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 shrink-0" />
                   <div>
                     <p className="font-medium">Full Control</p>
                     <p className="text-sm text-muted-foreground">Complete control over descriptions and pricing</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />
+                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 shrink-0" />
                   <div>
                     <p className="font-medium">No Technical Knowledge</p>
                     <p className="text-sm text-muted-foreground">User-friendly form that anyone can use</p>
@@ -166,21 +166,21 @@ const ListYourGearPage = () => {
             <CardContent className="space-y-4">
               <div className="space-y-3">
                 <div className="flex items-start gap-3">
-                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />
+                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 shrink-0" />
                   <div>
                     <p className="font-medium">Bulk Import</p>
                     <p className="text-sm text-muted-foreground">Sync entire inventory automatically</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />
+                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 shrink-0" />
                   <div>
                     <p className="font-medium">Real-time Updates</p>
                     <p className="text-sm text-muted-foreground">Inventory stays synchronized</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 flex-shrink-0" />
+                  <CheckCircle className="h-5 w-5 text-green-500 mt-0.5 shrink-0" />
                   <div>
                     <p className="font-medium">Lightspeed POS</p>
                     <p className="text-sm text-muted-foreground">Currently supported platform</p>
@@ -215,7 +215,7 @@ const ListYourGearPage = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {features.map((feature, index) => (
               <div key={index} className="flex items-center gap-3">
-                <CheckCircle className="h-5 w-5 text-green-500 flex-shrink-0" />
+                <CheckCircle className="h-5 w-5 text-green-500 shrink-0" />
                 <span>{feature}</span>
               </div>
             ))}

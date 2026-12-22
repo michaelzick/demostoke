@@ -103,7 +103,7 @@ export function YouTubeTutorialModal({ isOpen, onClose, trick }: YouTubeTutorial
                 href={`https://www.youtube.com/watch?v=${selectedVideo.videoId}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-primary hover:underline text-sm flex-shrink-0 whitespace-nowrap"
+                className="flex items-center gap-1.5 text-primary hover:underline text-sm shrink-0 whitespace-nowrap"
               >
                 <ExternalLink className="w-3.5 h-3.5" />
                 <span>YouTube</span>
@@ -130,7 +130,7 @@ export function YouTubeTutorialModal({ isOpen, onClose, trick }: YouTubeTutorial
                     <img
                       src={video.thumbnail}
                       alt={video.title}
-                      className="w-24 h-14 object-cover rounded flex-shrink-0"
+                      className="w-24 h-14 object-cover rounded shrink-0"
                     />
                     <div className="flex-1 min-w-0">
                       <p className="font-medium text-sm line-clamp-2">{video.title}</p>

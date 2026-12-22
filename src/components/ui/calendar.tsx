@@ -12,6 +12,7 @@ export type { DateRange } from "react-day-picker";
 function Calendar({
   className,
   classNames,
+  components,
   showOutsideDays = true,
   ...props
 }: CalendarProps) {
@@ -25,11 +26,11 @@ function Calendar({
       showOutsideDays={showOutsideDays}
       className={cn("p-3 pointer-events-auto", className)}
       classNames={{
-        months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
+        months: "relative flex flex-col gap-4 sm:flex-row",
         month: "relative space-y-4",
         month_caption: "flex justify-center pt-1 relative items-center",
         caption_label: "text-sm font-medium",
-        nav: "space-x-1 flex items-center",
+        nav: "absolute inset-x-0 top-0 z-10",
         button_previous: cn(navigationButton, "absolute left-1 top-0"),
         button_next: cn(navigationButton, "absolute right-1 top-0"),
         month_grid: "w-full border-collapse space-y-1",
@@ -58,6 +59,7 @@ function Calendar({
         Chevron: ({ orientation }) => orientation === "left"
           ? <ChevronLeft className="h-4 w-4" />
           : <ChevronRight className="h-4 w-4" />,
+        ...components,
       }}
       {...props}
     />

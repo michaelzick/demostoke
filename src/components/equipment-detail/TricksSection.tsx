@@ -249,13 +249,13 @@ export function TricksSection({ equipmentId, category, subcategory, equipmentNam
                 onClick={() => handleTrickClick(trick)}
                 className="flex items-start gap-3 p-3 sm:p-4 rounded-lg border bg-card hover:bg-accent/50 transition-colors text-left w-full group overflow-hidden"
               >
-                <div className="flex-shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                <div className="shrink-0 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
                   <Play className="w-3 h-3 sm:w-4 sm:h-4 text-primary" />
                 </div>
                 <div className="flex-1 min-w-0 overflow-hidden">
                   <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 mb-1">
                     <span className="font-medium break-words">{trick.name}</span>
-                    <Badge variant="outline" className={`${difficultyColors[trick.difficulty]} text-xs flex-shrink-0`}>
+                    <Badge variant="outline" className={`${difficultyColors[trick.difficulty]} text-xs shrink-0`}>
                       {trick.difficulty}
                     </Badge>
                   </div>

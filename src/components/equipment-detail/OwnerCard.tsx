@@ -40,7 +40,7 @@ const OwnerCard = ({ owner, trackingData }: OwnerCardProps) => {
 
       <div className="p-6">
         <div className="flex items-center gap-4 mb-4">
-          <Avatar className="h-12 w-12 flex-shrink-0">
+          <Avatar className="h-12 w-12 shrink-0">
             <AvatarImage src={displayImage} alt={displayName} />
             <AvatarFallback>{displayName.charAt(0)}</AvatarFallback>
           </Avatar>
@@ -49,7 +49,7 @@ const OwnerCard = ({ owner, trackingData }: OwnerCardProps) => {
             <div className="flex items-center text-sm">
               {stats && stats.totalReviews > 0 ? (
                 <>
-                  <StarIcon className="h-3 w-3 text-yellow-500 fill-yellow-500 mr-1 flex-shrink-0" />
+                  <StarIcon className="h-3 w-3 text-yellow-500 fill-yellow-500 mr-1 shrink-0" />
                   <span>{displayRating}</span>
                 </>
               ) : (

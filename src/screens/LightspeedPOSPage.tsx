@@ -340,7 +340,7 @@ const LightspeedPOSPage = () => {
                           checked={masterToggleState.checked}
                           onCheckedChange={handleMasterToggle}
                           disabled={updateVisibilityMutation.isPending}
-                          className={`${masterToggleState.indeterminate ? 'data-[state=checked]:bg-primary/50 data-[state=checked]:border-primary' : ''} flex-shrink-0`}
+                          className={`${masterToggleState.indeterminate ? 'data-[state=checked]:bg-primary/50 data-[state=checked]:border-primary' : ''} shrink-0`}
                         />
                         {masterToggleState.indeterminate && (
                           <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -430,7 +430,7 @@ const LightspeedPOSPage = () => {
             <CardContent className="space-y-6">
               <div className="space-y-4">
                 <div className="flex gap-3">
-                  <div className="flex-shrink-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-semibold">
+                  <div className="shrink-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-semibold">
                     1
                   </div>
                   <div>
@@ -447,7 +447,7 @@ const LightspeedPOSPage = () => {
                 </div>
 
                 <div className="flex gap-3">
-                  <div className="flex-shrink-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-semibold">
+                  <div className="shrink-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-semibold">
                     2
                   </div>
                   <div>
@@ -459,7 +459,7 @@ const LightspeedPOSPage = () => {
                 </div>
 
                 <div className="flex gap-3">
-                  <div className="flex-shrink-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-semibold">
+                  <div className="shrink-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-semibold">
                     3
                   </div>
                   <div>
