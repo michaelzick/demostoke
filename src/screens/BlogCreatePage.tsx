@@ -524,7 +524,7 @@ function BlogCreatePageInner() {
                                   setPublishedDateOpen(false);
                                 }
                               }}
-                              initialFocus
+                              autoFocus
                             />
                           </PopoverContent>
                         </Popover>
