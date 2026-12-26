@@ -356,7 +356,9 @@
         },
         "@node-minify/terser": {
           "terser": "^5.51.4"
-        }
+        },
+        "undici@8.13.1": "8.14.1",
+        "inline-style-parser@<=0.2.10": "0.2.11"
       }
     }
   }
