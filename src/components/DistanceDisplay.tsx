@@ -18,15 +18,8 @@ interface DistanceDisplayProps {
 const DistanceDisplay = ({ equipment, className = "" }: DistanceDisplayProps) => {
   const { distance, permissionState, requestLocation } = useDynamicDistance(equipment);
 
-  // Geolocation unsupported
-  if (typeof navigator === 'undefined' || !navigator.geolocation) {
-    return (
-      <span className={`text-muted-foreground ${className}`}>
-        Distance not available
-      </span>
-    );
-  }
-
+  // Do not check `navigator` here: the server has none, so its HTML would differ from
+  // the browser's first render. requestLocation() reports unsupported browsers as denied.
   if (permissionState === 'idle') {
     return (
       <Button variant="outline" size="sm" onClick={requestLocation} className={`text-xs px-2 py-0.5 h-auto ${className}`}>
