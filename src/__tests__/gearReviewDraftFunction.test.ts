@@ -51,12 +51,12 @@ function setup(completions: string[], { imageStatus = 200 } = {}) {
 
   const prompts: { role: string; content: string }[][] = [];
   const fetch = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
-    const url = String(input);
-    if (url.includes("openai.com")) {
+    const { hostname } = new URL(input instanceof Request ? input.url : input);
+    if (hostname === "api.openai.com") {
       prompts.push(JSON.parse(String(init?.body)).messages);
       return Response.json({ choices: [{ message: { content: completions[prompts.length - 1] } }] });
     }
-    if (url.includes("firecrawl.dev")) {
+    if (hostname === "api.firecrawl.dev") {
       return JSON.parse(String(init?.body)).sources[0].type === "web"
         ? Response.json({ data: { web: [{ title: "Specs", url: "https://a.example/" }] } })
         : Response.json({

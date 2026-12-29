@@ -155,7 +155,7 @@ describe("search functions", () => {
   it("auto-assign-gear-images searches directly with only its internal secret", async () => {
     const mock = clientMock();
     const fetch = vi.fn(async (url: string | URL | Request) =>
-      String(url).includes("firecrawl.dev")
+      new URL(String(url)).hostname === "api.firecrawl.dev"
         ? Response.json(imagePayload(5))
         : new Response(null, { headers: { "content-type": "image/jpeg" } })
     );
