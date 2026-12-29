@@ -28,6 +28,8 @@ const post = (body: unknown, token: string | null = "valid-token") =>
     body: JSON.stringify(body),
   });
 
+const publicDns = async (_host: string, type: string) => (type === "A" ? ["93.184.215.14"] : []);
+
 function clientMock({ signedIn = true, admin = false } = {}) {
   const inserted: unknown[] = [];
   const query: Record<string, unknown> = {
@@ -171,7 +173,8 @@ describe("search functions", () => {
   ])("site-keyword-check matches whole words in %j", async (html, matchedKeywords) => {
     const handler = loadEdgeFunction("site-keyword-check", {
       fetch: vi.fn().mockResolvedValue(new Response(html)),
-      createClient: clientMock().createClient,
+      resolveDns: publicDns,
+      createClient: clientMock({ admin: true }).createClient,
     });
     const url = "https://shop.example/";
     const response = await handler(post({
@@ -179,6 +182,42 @@ describe("search functions", () => {
       keywords: ["surfboard", "snowboard", "ski", "mountain bike"],
     }));
     expect((await response.json()).results).toEqual([{ url, matchedKeywords }]);
+  });
+
+  it("site-keyword-check rejects everyone but admins and oversized requests", async () => {
+    const fetch = vi.fn();
+    const body = { urls: ["https://shop.example/"], keywords: ["ski"] };
+    const load = (options: Parameters<typeof clientMock>[0]) =>
+      loadEdgeFunction("site-keyword-check", {
+        fetch,
+        resolveDns: publicDns,
+        createClient: clientMock(options).createClient,
+      });
+    expect((await load({ signedIn: false })(post(body, null))).status).toBe(401);
+    expect((await load({ signedIn: false })(post(body))).status).toBe(401);
+    expect((await load({})(post(body))).status).toBe(403);
+    const tooMany = { ...body, urls: Array.from({ length: 41 }, (_, i) => `https://shop-${i}.example/`) };
+    expect((await load({ admin: true })(post(tooMany))).status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("site-keyword-check skips private addresses without failing the other sites", async () => {
+    const fetch = vi.fn().mockImplementation(async () => new Response("ski rentals"));
+    const handler = loadEdgeFunction("site-keyword-check", {
+      fetch,
+      resolveDns: async (host, type) =>
+        type !== "A" ? [] : [host === "internal.example" ? "10.0.0.5" : "93.184.215.14"],
+      createClient: clientMock({ admin: true }).createClient,
+    });
+    const urls = ["https://169.254.169.254/", "https://internal.example/", "http://shop.example/"];
+    const { results } = await (await handler(post({ urls, keywords: ["ski"] }))).json();
+    expect(results).toEqual([
+      { url: urls[0], matchedKeywords: [] },
+      { url: urls[1], matchedKeywords: [] },
+      { url: urls[2], matchedKeywords: ["ski"] },
+    ]);
+    expect(fetch.mock.calls.map(([url]) => String(url))).toEqual(["https://shop.example/"]);
+    expect((await handler(post({ urls: [], keywords: ["ski"] }))).status).toBe(200);
   });
 
   it("google-image-search returns filtered images to signed-in users", async () => {

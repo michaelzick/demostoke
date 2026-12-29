@@ -31,6 +31,11 @@ export const businessSearchRequest = z.object({
   keywords: z.array(text(100)).min(1).max(10),
   maxResults: z.number().int().min(1).max(40).default(30),
 });
+export const siteKeywordRequest = z.object({
+  // A search with no results sends an empty list.
+  urls: z.array(webUrl).max(40),
+  keywords: z.array(text(100)).min(1).max(10),
+});
 export const discoveryRequest = z.object({
   region: text(100).default("los-angeles"),
   categories: z.array(
