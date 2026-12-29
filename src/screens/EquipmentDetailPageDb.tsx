@@ -360,7 +360,8 @@ const EquipmentDetailPageDb: React.FC<EquipmentDetailPageDbProps> = ({
                 </div>
               )}
             </div>
-            <Button
+            {/* Each search spends shared credits, so the function requires sign-in. */}
+            {user && <Button
               type="button"
               className="w-full h-12 text-base font-semibold"
               onClick={handleViewRealGearImages}
@@ -374,7 +375,7 @@ const EquipmentDetailPageDb: React.FC<EquipmentDetailPageDbProps> = ({
               ) : (
                 "View Real Gear Images"
               )}
-            </Button>
+            </Button>}
           </div>
           {/* Equipment Info */}
           <section aria-labelledby="gear-title">

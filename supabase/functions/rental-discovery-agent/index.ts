@@ -5,6 +5,7 @@ import { validate, discoveryRequest } from "../_shared/requestValidation.ts";
 // Orchestrates 4 agents to discover, scrape, parse, and store ski/snowboard/surfboard/mountain bike rental shops
 
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { searchWeb, type WebSearchResult } from "../_shared/firecrawlSearch.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
 
 const corsHeaders = {
@@ -14,8 +15,6 @@ const corsHeaders = {
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const GOOGLE_API_KEY = Deno.env.get("GOOGLE_API_KEY");
-const GOOGLE_CSE_ID = Deno.env.get("GOOGLE_CSE_ID");
 const FIRECRAWL_API_KEY = Deno.env.get("FIRECRAWL_API_KEY");
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
 const MAPBOX_TOKEN = Deno.env.get("MAPBOX_TOKEN");
@@ -67,35 +66,18 @@ async function geocodeAddress(address: string): Promise<{ lat: number; lng: numb
 async function searchAgent(keywords: string[], location: string, radiusMiles: number, maxResults: number) {
   console.log("🔍 AGENT 1: Search Agent starting...");
   
-  if (!GOOGLE_API_KEY || !GOOGLE_CSE_ID) {
-    throw new Error("Missing GOOGLE_API_KEY or GOOGLE_CSE_ID");
-  }
-
-  const results: any[] = [];
+  const results: WebSearchResult[] = [];
   for (const kw of keywords) {
     // Add exclusion terms to filter out aggregator sites
     const query = `${kw} ${location} -yelp -tripadvisor -groupon -yellowpages`;
-    const url = new URL("https://www.googleapis.com/customsearch/v1");
-    url.searchParams.set("key", GOOGLE_API_KEY);
-    url.searchParams.set("cx", GOOGLE_CSE_ID);
-    url.searchParams.set("q", query);
-    url.searchParams.set("num", "10");
 
     console.log(`  Searching: ${kw}`);
-    const res = await fetch(url.toString());
-    if (res.ok) {
-      const data = await res.json();
-      const items = (data.items || []).map((it: any) => ({
-        title: it.title,
-        link: it.link,
-        snippet: it.snippet,
-        displayLink: it.displayLink,
-      }));
-      results.push(...items);
-    } else {
-      console.error(`  Search failed for "${kw}":`, await res.text());
+    try {
+      results.push(...await searchWeb(query, { apiKey: FIRECRAWL_API_KEY, limit: 10 }));
+    } catch (error) {
+      console.error(`  Search failed for "${kw}":`, error instanceof Error ? error.message : "unknown");
     }
-    
+
     if (results.length >= maxResults * 2) break; // Get extra to account for filtering
   }
 

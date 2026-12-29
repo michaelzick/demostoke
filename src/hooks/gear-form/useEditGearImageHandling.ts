@@ -25,9 +25,7 @@ export const useEditGearImageHandling = () => {
     // Handle image upload or URL
     if (useImageUrl && imageUrl) {
       finalImageUrl = imageUrl;
-      console.log('Using provided image URL:', finalImageUrl);
     } else if (images.length > 0) {
-      console.log('Uploading new image:', images[0].name);
       toast({
         title: "Uploading Image",
         description: "Please wait while we upload your gear image...",
@@ -35,7 +33,6 @@ export const useEditGearImageHandling = () => {
 
       try {
         finalImageUrl = await uploadGearImage(images[0], userId);
-        console.log('Image uploaded successfully:', finalImageUrl);
       } catch (error: unknown) {
         console.error('Image upload failed:', error);
         toast({

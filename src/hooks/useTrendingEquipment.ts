@@ -9,8 +9,6 @@ export const useTrendingEquipment = () => {
   return useQuery({
     queryKey: ['trendingEquipment'],
     queryFn: async (): Promise<Equipment[]> => {
-      console.log('🔥 Fetching trending equipment from database');
-      
       try {
         // Get trending equipment IDs with view counts using the optimized function
         const { data: trendingData, error: trendingError } = await supabase
@@ -22,15 +20,12 @@ export const useTrendingEquipment = () => {
         }
 
         if (!trendingData || trendingData.length === 0) {
-          console.log('📊 No trending equipment found (no views yet)');
           return [];
         }
 
-        console.log(`📈 Found ${trendingData.length} trending equipment items:`, trendingData);
-
         // Fetch full equipment details for trending items
         const equipmentIds = trendingData.map(item => item.equipment_id);
-        
+
         const { data: equipmentDetails, error: equipmentError } = await supabase
           .from('equipment')
           .select(`
@@ -48,7 +43,6 @@ export const useTrendingEquipment = () => {
         }
 
         if (!equipmentDetails) {
-          console.log('📊 No equipment details found');
           return [];
         }
 
@@ -82,9 +76,7 @@ export const useTrendingEquipment = () => {
           return convertedEquipment.find(eq => eq.id === trendingItem.equipment_id);
         }).filter(Boolean) as Equipment[];
 
-        console.log(`✅ Trending equipment loaded: ${sortedTrending.length} items`);
         return sortedTrending;
-
       } catch (error) {
         console.error('❌ Exception fetching trending equipment:', error);
         return [];

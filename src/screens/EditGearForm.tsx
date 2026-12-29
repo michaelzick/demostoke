@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import usePageMetadata from "@/hooks/usePageMetadata";
 import { useParams, useNavigate } from "@/lib/navigation";
 import { useToast } from "@/hooks/use-toast";
-import { useEquipmentById } from "@/hooks/useEquipmentById";
+import { useEquipmentForEditing } from "@/hooks/useEquipmentById";
 import { useEditGearFormState } from "@/hooks/gear-form/useEditGearFormState";
 import { useMultipleEditGearFormSubmission } from "@/hooks/gear-form/useMultipleEditGearFormSubmission";
 import { useEquipmentDataLoader } from "@/hooks/gear-form/useEquipmentDataLoader";
@@ -26,7 +26,7 @@ const EditGearForm = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { data: equipment, isLoading, error } = useEquipmentById(id || "");
+  const { data: equipment, isLoading, error } = useEquipmentForEditing(id || "");
   const formState = useEditGearFormState();
   const [currentImages, setCurrentImages] = useState<string[]>([]);
 

@@ -121,10 +121,7 @@ export const useMultipleGearFormSubmission = ({
       // Handle multiple images
       if (useImageUrls && imageUrls.some(url => url.trim())) {
         finalImageUrls = imageUrls.filter(url => url.trim());
-        console.log('Using provided image URLs:', finalImageUrls);
       } else if (images.length > 0) {
-        console.log('Uploading multiple images:', images.map(f => f.name));
-        
         try {
           finalImageUrls = await uploadMultipleGearImages(images, user.id, (message) => {
             toast({
@@ -132,7 +129,6 @@ export const useMultipleGearFormSubmission = ({
               description: message,
             });
           });
-          console.log('Images uploaded successfully:', finalImageUrls);
         } catch (error: unknown) {
           console.error('Image upload failed:', error);
           toast({
@@ -152,7 +148,6 @@ export const useMultipleGearFormSubmission = ({
       let coordinates = null;
       try {
         coordinates = await geocodeAddress(address); // Changed from zipCode
-        console.log('Coordinates for address', address, ':', coordinates); // Changed log message
       } catch (error) {
         console.error('Geocoding failed:', error);
       }
@@ -193,7 +188,6 @@ export const useMultipleGearFormSubmission = ({
 
       // Navigate back to My Gear page
       navigate("/my-gear");
-
     } catch (error) {
       console.error('Error creating equipment:', error);
       trackEvent("owner_listing_submission_failed_create", {

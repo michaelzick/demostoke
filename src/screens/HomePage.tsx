@@ -99,16 +99,7 @@ const HomePage = () => {
         throw new Error("Captcha verification failed");
       }
 
-      console.log("Submitting contact form with data:", {
-        firstName: formData.firstName,
-        lastName: formData.lastName,
-        email: formData.email,
-        subject: formData.subject,
-        messageLength: formData.message.length,
-        hasCaptcha: !!captchaToken
-      });
-
-      const { data, error } = await supabase.functions.invoke('send-contact-email', {
+      const { error } = await supabase.functions.invoke('send-contact-email', {
         body: {
           firstName: formData.firstName,
           lastName: formData.lastName,
@@ -118,8 +109,6 @@ const HomePage = () => {
           captchaToken
         }
       });
-
-      console.log("Function response:", { data, error });
 
       if (error) {
         console.error('Supabase function error:', error);
@@ -143,7 +132,6 @@ const HomePage = () => {
         message: ""
       });
       setShowModal(false); // Close the modal on success
-
     } catch (error) {
       console.error('Contact form error:', error);
       toast({

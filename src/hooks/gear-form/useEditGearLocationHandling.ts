@@ -17,35 +17,29 @@ export const useEditGearLocationHandling = () => {
     let coordinates = null;
     if (address !== currentAddress) {
       try {
-        console.log('🔍 Attempting to geocode address:', address);
         coordinates = await geocodeAddress(address);
-        
+
         if (coordinates) {
-          console.log('✅ Successfully geocoded address', address, ':', coordinates);
         } else {
           console.warn('⚠️ Geocoding returned null for address:', address);
           // Try a retry with a delay
-          console.log('🔄 Retrying geocoding after delay...');
           await new Promise(resolve => setTimeout(resolve, 1000));
           coordinates = await geocodeAddress(address);
-          
+
           if (coordinates) {
-            console.log('✅ Retry successful for address', address, ':', coordinates);
           } else {
             console.error('❌ Geocoding failed after retry for address:', address);
           }
         }
       } catch (error) {
         console.error('❌ Geocoding error for address', address, ':', error);
-        
+
         // Try one more time with a longer delay
         try {
-          console.log('🔄 Final retry attempt for geocoding...');
           await new Promise(resolve => setTimeout(resolve, 2000));
           coordinates = await geocodeAddress(address);
-          
+
           if (coordinates) {
-            console.log('✅ Final retry successful for address', address, ':', coordinates);
           } else {
             console.error('❌ All geocoding attempts failed for address:', address);
           }

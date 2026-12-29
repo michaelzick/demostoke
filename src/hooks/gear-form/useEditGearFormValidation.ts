@@ -17,9 +17,6 @@ export const useEditGearFormValidation = () => {
   const { isAdmin } = useIsAdmin();
 
   const validateSubmission = ({ user, equipment, pricingOptions, damageDeposit }: ValidationParams): boolean => {
-    console.log('=== FORM VALIDATION START ===');
-    console.log('Validation data:', { user: !!user, equipment: !!equipment, pricingOptions, damageDeposit });
-
     if (!user || !equipment) {
       console.error('Missing user or equipment:', { user: !!user, equipment: !!equipment });
       toast({
@@ -67,12 +64,12 @@ export const useEditGearFormValidation = () => {
     // Validate each pricing option - only check non-empty values
     for (let i = 0; i < pricingOptions.length; i++) {
       const option = pricingOptions[i];
-      
+
       // Skip validation for empty optional prices (hour/week can be empty to clear them)
       if (option.price.trim() === '' && option.duration !== 'day') {
         continue;
       }
-      
+
       // Validate non-empty prices
       if (option.price.trim() !== '') {
         const price = parseFloat(option.price);
@@ -104,7 +101,6 @@ export const useEditGearFormValidation = () => {
       }
     }
 
-    console.log('Form validation passed');
     return true;
   };
 

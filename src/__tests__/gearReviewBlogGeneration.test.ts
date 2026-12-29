@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildDraftRepairPrompt,
   buildGearDetailPath,
   buildGearDetailUrl,
   buildGeneratedReviewSystemPrompt,
@@ -354,7 +355,7 @@ describe("gear review blog generation helpers", () => {
     expect(systemPrompt).toContain("Do not mention availability, booking details, listing locations");
     expect(systemPrompt).toContain("around 1200 visible words");
     expect(systemPrompt).toContain("between 1000 and 1400 visible words");
-    expect(GEAR_REVIEW_DRAFT_PROMPT_VERSION).toBe("gear-review-blog-draft-v6");
+    expect(GEAR_REVIEW_DRAFT_PROMPT_VERSION).toBe("gear-review-blog-draft-v7");
   });
 
   it("normalizes formal section wording into natural language", () => {
@@ -402,5 +403,27 @@ describe("gear review blog generation helpers", () => {
 
     expect(selected?.heroImage).toBe("https://images.example.com/landscape.jpg");
     expect(selected?.thumbnail).toBe("https://images.example.com/portrait.jpg");
+  });
+
+  it("asks for a targeted fix when a draft breaks a rule", () => {
+    const review = (content: string) => ({
+      title: "A clean review",
+      excerpt: "A useful quick take.",
+      content,
+      tags: ["gear reviews"],
+    });
+
+    expect(buildDraftRepairPrompt(review(wordContent(1200, gear())), gear())).toBeNull();
+
+    const tooLong = buildDraftRepairPrompt(review(wordContent(1600, gear())), gear());
+    expect(tooLong).toMatch(/content is 16\d\d visible words/);
+    expect(tooLong).toContain("1000 to 1400");
+
+    const shopCopy = buildDraftRepairPrompt(
+      review(`${wordContent(1600, gear())}<p>Ask the shop.</p>`),
+      gear(),
+    );
+    expect(shopCopy).toContain('"shop"');
+    expect(shopCopy).toContain("visible words");
   });
 });

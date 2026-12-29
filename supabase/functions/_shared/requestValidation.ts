@@ -20,6 +20,22 @@ const webUrl = z.string().max(2048).url().refine((value) => {
     return false;
   }
 });
+export const imageSearchRequest = z.object({
+  query: text(200),
+  gearType: z.string().trim().max(100).optional(),
+  count: z.number().int().min(1).max(30).default(30),
+});
+export const businessSearchRequest = z.object({
+  zip: z.string().trim().max(20).optional(),
+  radiusMiles: z.number().min(0).max(500).optional(),
+  keywords: z.array(text(100)).min(1).max(10),
+  maxResults: z.number().int().min(1).max(40).default(30),
+});
+export const siteKeywordRequest = z.object({
+  // A search with no results sends an empty list.
+  urls: z.array(webUrl).max(40),
+  keywords: z.array(text(100)).min(1).max(10),
+});
 export const discoveryRequest = z.object({
   region: text(100).default("los-angeles"),
   categories: z.array(

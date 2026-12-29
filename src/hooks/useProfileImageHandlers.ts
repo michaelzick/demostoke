@@ -50,8 +50,6 @@ export const useProfileImageHandlers = ({
     setIsUploadingImage(true);
 
     try {
-      console.log('Starting profile image upload for user:', user.id);
-      
       // First, get the current profile data to preserve existing values
       const { data: currentProfile, error: fetchError } = await supabase
         .from('profiles')
@@ -69,7 +67,6 @@ export const useProfileImageHandlers = ({
       }
 
       // Upload the new image
-      console.log('Uploading new profile image');
       const imageUrl = await uploadProfileImage(file, user.id);
 
       // Update the avatar_url in the database while preserving existing role and name
@@ -168,7 +165,6 @@ export const useProfileImageHandlers = ({
       // Generate a new role-based avatar with correct display role
       const displayRole = roleResult.data?.display_role || 'retail-store';
       const fallbackAvatar = generateRoleBasedAvatar(user.id, displayRole);
-      console.log('Generated fallback avatar for role:', displayRole, 'URL:', fallbackAvatar);
 
       // Update the avatar_url in the database while preserving existing role and name
       const { error } = await supabase

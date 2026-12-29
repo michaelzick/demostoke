@@ -150,33 +150,32 @@ export function AuthProvider({ children }: { children: ReactNode; }) {
     try {
       // Dynamically import to avoid issues during SSR
       const { getLocalRVI, mergeRVIArrays } = await import("@/services/localStorageRVIService");
-      
+
       const localRVI = getLocalRVI();
       if (localRVI.length === 0) return;
-      
+
       // Fetch current database RVI
       const { data: profile } = await supabase
         .from('profiles')
         .select('recently_viewed_equipment')
         .eq('id', userId)
         .single();
-      
+
       const dbRVI = (profile?.recently_viewed_equipment || []) as Array<{
         equipment_id: string;
         viewed_at: string;
       }>;
-      
+
       // Merge (local items take precedence for duplicates)
       const merged = mergeRVIArrays(localRVI, dbRVI);
-      
+
       // Update database
       await supabase
         .from('profiles')
         .update({ recently_viewed_equipment: merged as any })
         .eq('id', userId);
-      
+
       // Keep localStorage (Option B) - provides fallback on logout
-      console.log('✅ Synced localStorage RVI to database');
     } catch (error) {
       console.error('Error syncing localStorage RVI:', error);
     }
@@ -185,30 +184,28 @@ export function AuthProvider({ children }: { children: ReactNode; }) {
   const syncLocalFavoritesToDatabase = async (userId: string) => {
     try {
       const localFavorites = getLocalFavorites();
-      
+
       if (localFavorites.length === 0) return;
-      
+
       // Fetch current DB favorites
       const { data: profile } = await supabase
         .from('profiles')
         .select('favorite_equipment')
         .eq('id', userId)
         .single();
-      
+
       const dbFavorites = Array.isArray(profile?.favorite_equipment) 
         ? (profile.favorite_equipment as any[])
         : [];
-      
+
       // Merge (local items take precedence for duplicates)
       const merged = mergeFavoritesArrays(localFavorites, dbFavorites);
-      
+
       // Update database
       await supabase
         .from('profiles')
         .update({ favorite_equipment: merged as any })
         .eq('id', userId);
-      
-      console.log('✅ Synced localStorage favorites to database');
     } catch (error) {
       console.error('Error syncing localStorage favorites:', error);
     }
@@ -218,7 +215,7 @@ export function AuthProvider({ children }: { children: ReactNode; }) {
     try {
       setIsLoading(true);
       await AuthService.loginWithEmailPassword(email, password, recaptchaToken);
-      
+
       toast({
         title: "Logged in successfully",
         description: "Welcome back to DemoStoke!",

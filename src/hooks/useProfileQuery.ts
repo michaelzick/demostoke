@@ -23,7 +23,6 @@ export const useProfileQuery = () => {
         .single();
 
       if (error) {
-        console.log('No profile found, using defaults');
         return {
           name: user.name || "",
           email: currentEmail,
@@ -53,7 +52,6 @@ export const useProfileQuery = () => {
 
       const displayRole = roleRow?.display_role || "retail-store";
       const avatarUrl = profileData.avatar_url || generateRoleBasedAvatar(user.id, displayRole);
-      console.log('Setting profile image from avatar_url:', avatarUrl);
 
       return {
         name: profileData.name || "",
@@ -78,7 +76,7 @@ export const useProfileQuery = () => {
       // Fallback to current email from auth
       const { data: authData } = await supabase.auth.getUser();
       const currentEmail = authData?.user?.email || user.email || "";
-      
+
       return {
         name: user.name || "",
         email: currentEmail,

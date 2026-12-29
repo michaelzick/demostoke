@@ -1,6 +1,7 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
+import { searchImages, searchWeb } from "../_shared/firecrawlSearch.ts";
 import {
   buildGearImageSearchQuery,
   filterHighResolutionGearImageResults,
@@ -12,6 +13,7 @@ import {
   GEAR_REVIEW_DRAFT_PROMPT_VERSION,
   getAlreadyReviewedReason,
   getPublicCopyViolation,
+  buildDraftRepairPrompt,
   buildGeneratedReviewSystemPrompt,
   buildGeneratedReviewUserPrompt,
   buildUniqueSlug,
@@ -26,6 +28,7 @@ import {
   type SourceSnippet,
 } from "../_shared/gearReviewBlogGeneration.ts";
 import { timingSafeEqualString } from "../_shared/timingSafeEqual.ts";
+import { fetchPublicResource } from "../_shared/urlSafety.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -58,11 +61,17 @@ type CandidateRow = GearReviewCandidate & {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY") ?? "";
-const GOOGLE_API_KEY =
-  Deno.env.get("GOOGLE_SEARCH_API_KEY") ?? Deno.env.get("GOOGLE_API_KEY") ?? "";
-const GOOGLE_SEARCH_ENGINE_ID =
-  Deno.env.get("GOOGLE_SEARCH_ENGINE_ID") ?? Deno.env.get("GOOGLE_CSE_ID") ?? "";
+const FIRECRAWL_API_KEY = Deno.env.get("FIRECRAWL_API_KEY") ?? "";
 const OPENAI_MODEL = Deno.env.get("GEAR_REVIEW_BLOG_MODEL") ?? "gpt-5.4-mini";
+
+// Finish inside the platform's wall-clock limit so failures are recorded, not killed.
+const RUN_BUDGET_MS = 115_000;
+const MIN_GENERATION_MS = 30_000;
+const OPENAI_TIMEOUT_MS = 60_000;
+const IMAGE_PROBE_TIMEOUT_MS = 5_000;
+const MAX_GEAR_ATTEMPTS = 5;
+const IMAGE_SEARCH_LIMIT = 20;
+const IMAGE_PROBE_LIMIT = 6;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
@@ -119,6 +128,7 @@ const assertEnvironment = () => {
     ["SUPABASE_URL", SUPABASE_URL],
     ["SUPABASE_SERVICE_ROLE_KEY", SUPABASE_SERVICE_ROLE_KEY],
     ["OPENAI_API_KEY", OPENAI_API_KEY],
+    ["FIRECRAWL_API_KEY", FIRECRAWL_API_KEY],
   ]
     .filter(([, value]) => !value)
     .map(([key]) => key);
@@ -261,6 +271,7 @@ const loadCandidateBatch = async (
     .eq("category", category)
     .eq("status", "available")
     .order("created_at", { ascending: true })
+    .order("id")
     .range(offset, offset + batchSize - 1);
 
   if (error) {
@@ -274,8 +285,8 @@ const loadCandidateBatch = async (
 
 const selectCandidate = async (
   excludedEquipmentIds: Set<string>,
+  baseContext: Awaited<ReturnType<typeof loadExistingReviewContext>>,
 ): Promise<{ candidate: GearReviewCandidate | null; category: string; skipReason?: string }> => {
-  const baseContext = await loadExistingReviewContext();
   const preferredCategory = chooseRandomCategory();
   const categories = shuffleCategories(preferredCategory);
   let lastCategory = preferredCategory;
@@ -314,81 +325,47 @@ const selectCandidate = async (
   };
 };
 
-const googleWebSearch = async (gear: GearReviewCandidate): Promise<SourceSnippet[]> => {
-  if (!GOOGLE_API_KEY || !GOOGLE_SEARCH_ENGINE_ID) {
+/** Evidence for admins only. A failed search never blocks a finished draft. */
+const loadSourceSnippets = async (gear: GearReviewCandidate): Promise<SourceSnippet[]> => {
+  try {
+    return await searchWeb(`${gear.name} ${gear.category} specs review`, {
+      apiKey: FIRECRAWL_API_KEY,
+      limit: 5,
+    });
+  } catch (error) {
+    console.warn("Source search failed", error instanceof Error ? error.message : "unknown");
     return [];
   }
-
-  const searchUrl = new URL("https://www.googleapis.com/customsearch/v1");
-  searchUrl.searchParams.set("key", GOOGLE_API_KEY);
-  searchUrl.searchParams.set("cx", GOOGLE_SEARCH_ENGINE_ID);
-  searchUrl.searchParams.set("q", `${gear.name} ${gear.category} specs review`);
-  searchUrl.searchParams.set("num", "5");
-  searchUrl.searchParams.set("safe", "active");
-
-  const response = await fetch(searchUrl.toString());
-  if (!response.ok) {
-    console.warn("Google web search failed", response.status, await response.text());
-    return [];
-  }
-
-  const data = await response.json();
-  return (data.items ?? []).map((item: Record<string, string>) => ({
-    title: item.title ?? "",
-    link: item.link ?? "",
-    snippet: item.snippet ?? "",
-    displayLink: item.displayLink ?? "",
-  }));
 };
 
-const googleImageSearch = async (
-  gear: GearReviewCandidate,
-): Promise<ValidGoogleImageSearchResult[]> => {
-  if (!GOOGLE_API_KEY || !GOOGLE_SEARCH_ENGINE_ID) {
-    throw new Error("Google Search API configuration missing");
+const isLoadableImage = async (url: string): Promise<boolean> => {
+  try {
+    const response = await fetchPublicResource(url, {
+      headers: { Accept: "image/*" },
+      discardBody: true,
+      timeoutMs: IMAGE_PROBE_TIMEOUT_MS,
+    });
+    return response.ok && (response.headers.get("content-type") ?? "").startsWith("image/");
+  } catch {
+    return false;
   }
-
-  const results: ValidGoogleImageSearchResult[] = [];
-  const query = buildGearImageSearchQuery(gear.name, gear.category);
-
-  for (let page = 0; page < 3; page += 1) {
-    const searchUrl = new URL("https://www.googleapis.com/customsearch/v1");
-    searchUrl.searchParams.set("key", GOOGLE_API_KEY);
-    searchUrl.searchParams.set("cx", GOOGLE_SEARCH_ENGINE_ID);
-    searchUrl.searchParams.set("q", query);
-    searchUrl.searchParams.set("searchType", "image");
-    searchUrl.searchParams.set("num", "10");
-    searchUrl.searchParams.set("start", String(page * 10 + 1));
-    searchUrl.searchParams.set("imageSize", "large");
-    searchUrl.searchParams.set("imageType", "photo");
-    searchUrl.searchParams.set("safe", "active");
-
-    const response = await fetch(searchUrl.toString());
-    if (!response.ok) {
-      throw new Error(`Google Image Search failed: ${response.status}`);
-    }
-
-    const data = await response.json();
-    const pageResults = (data.items ?? []).map((item: Record<string, any>) => ({
-      url: item.link,
-      thumbnail: item.image?.thumbnailLink ?? item.link,
-      title: item.title,
-      source: item.displayLink ?? "Unknown",
-      width: item.image?.width,
-      height: item.image?.height,
-    }));
-
-    results.push(...filterHighResolutionGearImageResults(pageResults, 10));
-
-    if (results.length >= 10) {
-      break;
-    }
-  }
-
-  return filterHighResolutionGearImageResults(results, 10);
 };
 
-const generateDraft = async (gear: GearReviewCandidate): Promise<GeneratedReviewDraft> => {
+const findBlogImages = async (gear: GearReviewCandidate): Promise<ValidGoogleImageSearchResult[]> => {
+  const results = filterHighResolutionGearImageResults(
+    await searchImages(buildGearImageSearchQuery(gear.name, gear.category), {
+      apiKey: FIRECRAWL_API_KEY,
+      limit: IMAGE_SEARCH_LIMIT,
+    }),
+    IMAGE_PROBE_LIMIT,
+  );
+  const loadable = await Promise.all(results.map((image) => isLoadableImage(image.url)));
+  return results.filter((_, index) => loadable[index]);
+};
+
+type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
+
+const requestCompletion = async (messages: ChatMessage[], remainingMs: number): Promise<string> => {
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
@@ -397,12 +374,10 @@ const generateDraft = async (gear: GearReviewCandidate): Promise<GeneratedReview
     },
     body: JSON.stringify({
       model: OPENAI_MODEL,
-      messages: [
-        { role: "system", content: buildGeneratedReviewSystemPrompt() },
-        { role: "user", content: buildGeneratedReviewUserPrompt(gear) },
-      ],
+      messages,
       max_completion_tokens: 6500,
     }),
+    signal: AbortSignal.timeout(Math.min(OPENAI_TIMEOUT_MS, remainingMs)),
   });
 
   if (!response.ok) {
@@ -415,7 +390,49 @@ const generateDraft = async (gear: GearReviewCandidate): Promise<GeneratedReview
     throw new Error("OpenAI returned empty generated content");
   }
 
-  return normalizeGeneratedDraft(gear, asGeneratedReviewDraft(extractJsonObject(content)));
+  return content;
+};
+
+type DraftOutcome = { draft: GeneratedReviewDraft } | { failure: string };
+
+/** Writes a draft and, if it breaks an editorial rule, asks once for a fix. */
+const generateDraft = async (gear: GearReviewCandidate, deadline: number): Promise<DraftOutcome> => {
+  const messages: ChatMessage[] = [
+    { role: "system", content: buildGeneratedReviewSystemPrompt() },
+    { role: "user", content: buildGeneratedReviewUserPrompt(gear) },
+  ];
+  let failure = "generation_time_budget_exhausted";
+
+  for (let revision = 0; revision < 2; revision += 1) {
+    const remainingMs = deadline - Date.now();
+    if (remainingMs < MIN_GENERATION_MS) {
+      break;
+    }
+
+    const content = await requestCompletion(messages, remainingMs);
+    let draft: GeneratedReviewDraft;
+    try {
+      draft = normalizeGeneratedDraft(gear, asGeneratedReviewDraft(extractJsonObject(content)));
+    } catch {
+      failure = "malformed_generated_content";
+      messages.push(
+        { role: "assistant", content },
+        { role: "user", content: "That was not a valid JSON object with every required field. Return the complete JSON object only." },
+      );
+      continue;
+    }
+
+    const violation = getPublicCopyViolation(draft, gear);
+    const repairPrompt = buildDraftRepairPrompt(draft, gear);
+    if (!violation || !repairPrompt) {
+      return { draft };
+    }
+
+    failure = violation;
+    messages.push({ role: "assistant", content }, { role: "user", content: repairPrompt });
+  }
+
+  return { failure };
 };
 
 const recordRun = async (values: {
@@ -552,9 +569,16 @@ serve(async (req) => {
 
     const excludedEquipmentIds = new Set<string>();
     let lastFailure: string | null = null;
+    const deadline = Date.now() + RUN_BUDGET_MS;
+    const reviewContext = await loadExistingReviewContext();
 
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      const selection = await selectCandidate(excludedEquipmentIds);
+    for (let attempt = 0; attempt < MAX_GEAR_ATTEMPTS; attempt += 1) {
+      if (deadline - Date.now() < MIN_GENERATION_MS) {
+        lastFailure = lastFailure ?? "generation_time_budget_exhausted";
+        break;
+      }
+
+      const selection = await selectCandidate(excludedEquipmentIds, reviewContext);
       if (!selection.candidate) {
         if (!payload.dryRun) {
           await recordRun({
@@ -575,23 +599,22 @@ serve(async (req) => {
       lastCandidate = gear;
       excludedEquipmentIds.add(gear.id);
 
-      const sources = await googleWebSearch(gear);
-      const imageCandidates = await googleImageSearch(gear);
+      const imageCandidates = await findBlogImages(gear);
       const selectedImages = selectBlogImages(imageCandidates);
 
       if (!selectedImages) {
-        lastFailure = "no_suitable_google_images";
+        lastFailure = "no_suitable_images";
         continue;
       }
 
-      const draft = await generateDraft(gear);
-      const publicCopyViolation = getPublicCopyViolation(draft, gear);
-
-      if (publicCopyViolation) {
-        lastFailure = publicCopyViolation;
+      const outcome = await generateDraft(gear, deadline);
+      if ("failure" in outcome) {
+        lastFailure = outcome.failure;
         continue;
       }
 
+      const { draft } = outcome;
+      const sources = await loadSourceSnippets(gear);
       const existingSlugs = await loadExistingSlugs();
       const slug = buildUniqueSlug(slugifyReviewTitle(draft.title), existingSlugs);
       const hiddenEvidence = buildHiddenEvidence({

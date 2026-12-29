@@ -120,7 +120,6 @@ export const useGearFormSubmission = ({
       let coordinates = null;
       try {
         coordinates = await geocodeAddress(address); // Changed from zipCode to address
-        console.log('Coordinates for address', address, ':', coordinates); // Changed from zipCode to address
       } catch (error) {
         console.error('Geocoding failed:', error);
         // Continue without coordinates if geocoding fails
@@ -157,7 +156,6 @@ export const useGearFormSubmission = ({
 
       // Navigate back to My Gear page
       navigate("/my-gear");
-
     } catch (error) {
       console.error('Error creating equipment:', error);
       toast({

@@ -1,120 +1,45 @@
-
-import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+// Gear image search. The name predates the move from Google to Firecrawl and is
+// kept because deployed clients call it.
+import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { searchImages, SearchUnavailableError } from "../_shared/firecrawlSearch.ts";
 import {
   buildGearImageSearchQuery,
   filterHighResolutionGearImageResults,
 } from "../_shared/googleImageFilters.ts";
+import { errorResponse, HttpError, readJson } from "../_shared/http.ts";
+import { authenticate } from "../_shared/requestAuth.ts";
+import { imageSearchRequest, validate } from "../_shared/requestValidation.ts";
 
 const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-interface SearchRequest {
-  query: string;
-  gearType?: string;
-  count?: number;
-  size?: string;
-}
-
-interface SearchResult {
-  url: string;
-  thumbnail: string;
-  title: string;
-  source: string;
-  width?: number;
-  height?: number;
-}
-
-const handler = async (req: Request): Promise<Response> => {
-  // Handle CORS preflight requests
-  if (req.method === 'OPTIONS') {
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { query, gearType, count = 30, size = 'large' }: SearchRequest = await req.json();
-    
-    const apiKey = Deno.env.get('GOOGLE_SEARCH_API_KEY');
-    const searchEngineId = Deno.env.get('GOOGLE_SEARCH_ENGINE_ID');
-    
-    if (!apiKey || !searchEngineId) {
-      throw new Error('Google Search API configuration missing');
-    }
+    // Every search spends credits shared with the scheduled jobs.
+    await authenticate(req);
+    const { query, gearType, count } = validate(imageSearchRequest, await readJson(req));
 
-    const searchQuery = buildGearImageSearchQuery(query, gearType);
-
-    const resultsPerPage = 10;
-    const candidateCount = Math.min(Math.max(count * 3, resultsPerPage), 30);
-    const pages = Math.ceil(candidateCount / resultsPerPage);
-    const results: SearchResult[] = [];
-
-    for (let page = 0; page < pages; page++) {
-      const start = page * resultsPerPage + 1;
-
-      const searchUrl = new URL('https://www.googleapis.com/customsearch/v1');
-      searchUrl.searchParams.set('key', apiKey);
-      searchUrl.searchParams.set('cx', searchEngineId);
-      searchUrl.searchParams.set('q', searchQuery);
-      searchUrl.searchParams.set('searchType', 'image');
-      searchUrl.searchParams.set('num', resultsPerPage.toString());
-      searchUrl.searchParams.set('start', start.toString());
-      searchUrl.searchParams.set('imageSize', size);
-      searchUrl.searchParams.set('imageType', 'photo');
-      searchUrl.searchParams.set('safe', 'active');
-
-      console.log(`Searching for: ${searchQuery} (start=${start})`);
-
-      const response = await fetch(searchUrl.toString());
-
-      if (!response.ok) {
-        throw new Error(`Google Search API error: ${response.status}`);
-      }
-
-      const data = await response.json();
-
-      const pageResults = (data.items || []).map((item: any) => ({
-        url: item.link,
-        thumbnail: item.image?.thumbnailLink || item.link,
-        title: item.title,
-        source: item.displayLink || 'Unknown',
-        width: item.image?.width,
-        height: item.image?.height,
-      }));
-
-      results.push(...pageResults);
-
-      if (results.length >= candidateCount) {
-        break;
-      }
-    }
-
-    const filteredResults = filterHighResolutionGearImageResults(
-      results,
-      count,
-    );
-
-    console.log(
-      `Found ${filteredResults.length} high-resolution gear images from ${results.length} candidates for query: ${searchQuery}`
-    );
-
-    return new Response(JSON.stringify({ results: filteredResults }), {
-      status: 200,
-      headers: {
-        'Content-Type': 'application/json',
-        ...corsHeaders,
-      },
+    const candidates = await searchImages(buildGearImageSearchQuery(query, gearType), {
+      apiKey: Deno.env.get("FIRECRAWL_API_KEY"),
+      // Ask for extra results because the resolution filter drops many of them.
+      limit: count * 2,
     });
-  } catch (error: any) {
-    console.error('Error in google-image-search function:', error);
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      {
-        status: 500,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      }
-    );
-  }
-};
 
-serve(handler);
+    return new Response(
+      JSON.stringify({ results: filterHighResolutionGearImageResults(candidates, count) }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+  } catch (error) {
+    if (error instanceof SearchUnavailableError) {
+      console.error("Image search unavailable", { status: error.status, reason: error.message });
+      return errorResponse(new HttpError(502, "Image search is unavailable"), corsHeaders);
+    }
+    return errorResponse(error, corsHeaders);
+  }
+});

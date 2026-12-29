@@ -88,8 +88,6 @@ export class AuthService {
       };
     }
 
-    console.log("Profile data fetched:", data);
-
     // Return user data
     return {
       id: session.user.id,

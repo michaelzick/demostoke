@@ -41,14 +41,6 @@ export const useEditGearDatabaseUpdate = () => {
       finalImageUrl
     } = params;
 
-    console.log('Preparing equipment data with individual price fields:', {
-      pricePerDay,
-      pricePerHour,
-      pricePerWeek,
-      damageDeposit,
-      finalImageUrl
-    });
-
     const equipmentData = prepareEquipmentData({
       gearName,
       gearType,
@@ -65,12 +57,8 @@ export const useEditGearDatabaseUpdate = () => {
       damageDeposit,
     });
 
-    console.log('Final equipment data to save:', equipmentData);
-
     // Update equipment in database
-    console.log('=== UPDATING EQUIPMENT ===');
     const updatedEquipment = await updateEquipmentInDatabase(equipment, equipmentData, userId);
-    console.log('Equipment update completed:', updatedEquipment);
 
     return updatedEquipment;
   };

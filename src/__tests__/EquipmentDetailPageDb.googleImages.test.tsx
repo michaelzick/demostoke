@@ -9,6 +9,7 @@ import type { Equipment } from "@/types";
 const testHarness = vi.hoisted(() => ({
   invokeMock: vi.fn(),
   toastMock: vi.fn(),
+  user: null as { id: string } | null,
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -26,7 +27,7 @@ vi.mock("@/hooks/use-toast", () => ({
 }));
 
 vi.mock("@/contexts/auth", () => ({
-  useAuth: () => ({ user: null }),
+  useAuth: () => ({ user: testHarness.user }),
 }));
 
 vi.mock("@/hooks/useUserRole", () => ({
@@ -191,6 +192,7 @@ const googleImageResult = (
 describe("EquipmentDetailPageDb Google image swap", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    testHarness.user = { id: "signed-in-user" };
   });
 
   it("fetches Google image URLs and swaps the rendered carousel images", async () => {
@@ -357,5 +359,11 @@ describe("EquipmentDetailPageDb Google image swap", () => {
 
     expect(imageSources()).toEqual(["https://stored.example.com/original.jpg"]);
     consoleErrorSpy.mockRestore();
+  });
+
+  it("hides the paid image search from signed-out visitors", () => {
+    testHarness.user = null;
+    renderDetailPage();
+    expect(screen.queryByRole("button", { name: "View Real Gear Images" })).toBeNull();
   });
 });

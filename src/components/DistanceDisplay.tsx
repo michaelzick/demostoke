@@ -1,4 +1,4 @@
-
+import { useSyncExternalStore } from 'react';
 import { useDynamicDistance } from '@/hooks/useDynamicDistance';
 import { Button } from '@/components/ui/button';
 
@@ -15,11 +15,22 @@ interface DistanceDisplayProps {
   className?: string;
 }
 
+// The server cannot know what the browser supports. Assume support for the server HTML and
+// the matching first browser render, then correct it, so hydration does not fail.
+const subscribeToNothing = () => () => {};
+const isGeolocationSupported = () => Boolean(navigator.geolocation);
+const assumeSupported = () => true;
+
 const DistanceDisplay = ({ equipment, className = "" }: DistanceDisplayProps) => {
   const { distance, permissionState, requestLocation } = useDynamicDistance(equipment);
 
-  // Geolocation unsupported
-  if (typeof navigator === 'undefined' || !navigator.geolocation) {
+  const geolocationSupported = useSyncExternalStore(
+    subscribeToNothing,
+    isGeolocationSupported,
+    assumeSupported,
+  );
+
+  if (!geolocationSupported) {
     return (
       <span className={`text-muted-foreground ${className}`}>
         Distance not available

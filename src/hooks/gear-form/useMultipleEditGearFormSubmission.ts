@@ -64,11 +64,6 @@ export const useMultipleEditGearFormSubmission = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    console.log('=== FORM SUBMISSION START ===');
-    console.log('Damage deposit value at submission start:', damageDeposit);
-    console.log('Selected sizes at submission:', selectedSizes);
-    console.log('Size at submission:', size);
-
     // Create pricingOptions array for validation - include empty values to allow clearing
     const pricingOptions = [
       { price: pricePerDay, duration: "day" }
@@ -117,10 +112,7 @@ export const useMultipleEditGearFormSubmission = ({
         // When using image URLs, use the current imageUrls array as final list
         // This respects any deletions the user made via thumbnail removal
         finalImageUrls = imageUrls.filter(url => url.trim());
-        console.log('Using current image URLs as final list:', finalImageUrls);
       } else if (images.length > 0) {
-        console.log('Uploading multiple images:', images.map(f => f.name));
-
         try {
           finalImageUrls = await uploadMultipleGearImages(images, user!.id, (message) => {
             toast({
@@ -128,7 +120,6 @@ export const useMultipleEditGearFormSubmission = ({
               description: message,
             });
           });
-          console.log('Images uploaded successfully:', finalImageUrls);
         } catch (error: unknown) {
           console.error('Image upload failed:', error);
           toast({
@@ -169,16 +160,8 @@ export const useMultipleEditGearFormSubmission = ({
 
       // Update images in the database
       if (finalImageUrls.length > 0) {
-        // Determine if we should merge or replace based on whether user added URLs to existing images
-        const hasExistingImages = equipment?.images && equipment.images.length > 0;
-        const shouldMerge = useImageUrls && hasExistingImages &&
-                          imageUrls.some(url => url.trim() && !(equipment?.images || []).includes(url));
-
-        console.log('Image update strategy:', { shouldMerge, hasExistingImages, useImageUrls });
         await updateEquipmentImages(equipment!.id, finalImageUrls, false); // Always replace for now, merging logic is handled above
       }
-
-      console.log('=== FORM SUBMISSION SUCCESS ===');
 
       toast({
         title: "Equipment Updated",
@@ -193,7 +176,6 @@ export const useMultipleEditGearFormSubmission = ({
           size: submittedSize,
         }),
       );
-
     } catch (error) {
       console.error('=== FORM SUBMISSION ERROR ===');
       console.error('Error updating equipment:', error);

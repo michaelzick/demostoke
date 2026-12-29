@@ -74,6 +74,5 @@ export function prepareEquipmentData({
     equipmentData.user_id = userId;
   }
 
-  console.log('Prepared equipment data:', equipmentData);
   return equipmentData;
 }

@@ -90,9 +90,6 @@ export const blogService = {
       const allPosts = [...formattedDbPosts, ...staticBlogPosts]
         .sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime());
 
-      console.log('Final combined posts count:', allPosts.length);
-      console.log('Sample post for debugging:', allPosts.find(p => p.id === 'b7eda836-d10c-450f-8db4-3be940ed63a6'));
-
       return allPosts;
     } catch (error) {
       console.error('Error in getAllPosts:', error);
@@ -222,7 +219,7 @@ export const blogService = {
   async saveDraft(postData: Partial<BlogPost> & { id?: string; userId: string; createdFromPostId?: string }): Promise<{ success: boolean; post?: BlogPost; error?: string }> {
     try {
       const now = new Date().toISOString();
-      
+
       if (postData.id) {
         // Update existing draft
         const { data, error } = await supabase
@@ -354,7 +351,7 @@ export const blogService = {
   async publishDraft(postId: string, readTime?: number, title?: string): Promise<{ success: boolean; error?: string }> {
     try {
       let slug: string | undefined;
-      
+
       // Generate slug from title if provided
       if (title) {
         slug = title
@@ -499,16 +496,16 @@ export const blogService = {
   async checkSlugExists(slug: string, excludeIds: string[] = []): Promise<boolean> {
     try {
       const filteredIds = excludeIds.filter(id => id); // Remove null/undefined
-      
+
       let query = supabase
         .from('blog_posts')
         .select('id')
         .eq('slug', slug);
-      
+
       if (filteredIds.length > 0) {
         query = query.not('id', 'in', `(${filteredIds.join(',')})`);
       }
-      
+
       const { data, error } = await query.maybeSingle();
 
       if (error) {

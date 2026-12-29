@@ -1,5 +1,12 @@
 project_id = "qtlhqsqanbxgfbcjigrl"
 
+# These two check for an admin themselves through _shared/requestAuth.ts.
+[functions.google-web-search]
+verify_jwt = false
+
+[functions.site-keyword-check]
+verify_jwt = false
+
 [functions.rental-discovery-agent]
 verify_jwt = false
 

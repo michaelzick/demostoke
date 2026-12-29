@@ -1,5 +1,4 @@
 import { supabase } from "@/integrations/supabase/client";
-import { getHiddenUserIds } from "./equipment/hiddenUserFilter";
 import { normalizeCurrencyCode } from "@/utils/currency";
 
 export const featuredGearService = {
@@ -66,7 +65,7 @@ export const featuredGearService = {
             display_order,
             is_primary
           ),
-          profiles!equipment_user_id_fkey(
+          profiles!equipment_user_id_fkey!inner(
             id,
             name,
             avatar_url
@@ -75,6 +74,7 @@ export const featuredGearService = {
         .eq('is_featured', true)
         .eq('status', 'available')
         .eq('visible_on_map', true)
+        .eq('profiles.is_hidden', false)
         .order('updated_at', { ascending: false })
         .limit(6);
 
@@ -83,11 +83,8 @@ export const featuredGearService = {
         return [];
       }
 
-      // Filter out hidden users
-      const hiddenUserIds = await getHiddenUserIds();
-
       // Transform the data to match the Equipment interface
-      return data?.filter(equipment => !hiddenUserIds.has(equipment.user_id)).map(equipment => {
+      return data?.map(equipment => {
         const images = equipment.equipment_images
           ?.sort((a, b) => {
             if (a.is_primary && !b.is_primary) return -1;

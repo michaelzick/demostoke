@@ -48,15 +48,12 @@ export const useHeroImageHandlers = ({
     setIsUploadingHeroImage(true);
 
     try {
-      console.log('Starting hero image upload for user:', user.id);
-      
       // Delete old hero image if it exists and is from profile-images bucket
       if (heroImage) {
         await deleteProfileImage(heroImage, user.id);
       }
 
       // Upload the new hero image
-      console.log('Uploading new hero image');
       const imageUrl = await uploadProfileImage(file, user.id);
 
       // Update the hero_image_url in the database

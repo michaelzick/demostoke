@@ -248,7 +248,6 @@ export const updateEquipmentImages = async (
     // Merge existing with new images
     const finalUrls = [...existingImages, ...newUrls];
 
-    console.log('Merging images:', { existing: existingImages, new: newUrls, final: finalUrls });
     await saveEquipmentImages(equipmentId, finalUrls);
   } else {
     // Replace all images as before
