@@ -13,6 +13,13 @@ interface CheckPayload {
   keywords: string[];
 }
 
+/** Match whole words and plurals, so "ski" does not match "skin" or "skirt". */
+const keywordPattern = (keyword: string) => {
+  const words = keyword.trim().split(/[\s-]+/)
+    .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return new RegExp(`\\b${words.join("[\\s-]+")}s?\\b`, "i");
+};
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -25,8 +32,7 @@ serve(async (req) => {
         try {
           const res = await fetch(u, { headers: { "user-agent": "Mozilla/5.0" } });
           const text = await res.text();
-          const lower = text.toLowerCase();
-          const matched = payload.keywords.filter((k) => lower.includes(k.toLowerCase()));
+          const matched = payload.keywords.filter((k) => k.trim() && keywordPattern(k).test(text));
           return { url: u, matchedKeywords: Array.from(new Set(matched)) };
         } catch (e) {
           console.error("Fetch failed for", u, e);

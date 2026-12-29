@@ -21,25 +21,24 @@ interface SearchPayload {
 
 const RESULTS_PER_QUERY = 10;
 
-function buildQueries(payload: SearchPayload): string[] {
+const SEARCH_PATTERNS = ["shop", "rental", "store"];
+
+/** One round per pattern, each with a query for every keyword. */
+function buildQueryRounds(payload: SearchPayload): string[][] {
   const locationPart = payload.zip ? `near ${payload.zip}` : "";
   const radiusPart = payload.radiusMiles ? `${payload.radiusMiles} miles` : "";
-  const baseSuffix = [locationPart, radiusPart].filter(Boolean).join(" ");
+  const suffix = [locationPart, radiusPart].filter(Boolean).join(" ");
+  return SEARCH_PATTERNS.map((pattern) =>
+    payload.keywords.map((keyword) => `${keyword} ${pattern} ${suffix}`.trim())
+  );
+}
 
-  const patterns = [
-    "shop",
-    "rental",
-    "store",
-  ];
-
-  const queries: string[] = [];
-  for (const kw of payload.keywords) {
-    for (const p of patterns) {
-      const q = `${kw} ${p} ${baseSuffix}`.trim();
-      queries.push(q);
-    }
-  }
-  return queries;
+/** Take the top result of each list, then each second result, and so on. */
+function interleave<T>(lists: T[][]): T[] {
+  const longest = Math.max(0, ...lists.map((list) => list.length));
+  return Array.from({ length: longest }, (_, rank) =>
+    lists.flatMap((list) => list.slice(rank, rank + 1))
+  ).flat();
 }
 
 serve(async (req) => {
@@ -52,19 +51,25 @@ serve(async (req) => {
     const payload = validate(businessSearchRequest, await readJson(req));
 
     const results: WebSearchResult[] = [];
-    // Run searches one at a time and stop as soon as there are enough results.
-    for (const query of buildQueries(payload)) {
+    // Finish a whole round before stopping, so every keyword is searched, and
+    // interleave the results so the limit below cannot drop the last keywords.
+    for (const round of buildQueryRounds(payload)) {
       if (results.length >= payload.maxResults) break;
-      results.push(...await searchWeb(query, {
-        apiKey: Deno.env.get("FIRECRAWL_API_KEY"),
-        limit: RESULTS_PER_QUERY,
-      }));
+      const lists: WebSearchResult[][] = [];
+      for (const query of round) {
+        lists.push(await searchWeb(query, {
+          apiKey: Deno.env.get("FIRECRAWL_API_KEY"),
+          limit: RESULTS_PER_QUERY,
+        }));
+      }
+      results.push(...interleave(lists));
     }
 
     // Deduplicate by domain
     const seen = new Set<string>();
     const deduped: WebSearchResult[] = [];
-    for (const r of results.slice(0, payload.maxResults)) {
+    for (const r of results) {
+      if (deduped.length >= payload.maxResults) break;
       try {
         const d = new URL(r.link).hostname.replace(/^www\./, "");
         if (!seen.has(d)) {

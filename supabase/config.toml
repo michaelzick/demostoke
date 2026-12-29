@@ -4,6 +4,9 @@ project_id = "qtlhqsqanbxgfbcjigrl"
 [functions.google-web-search]
 verify_jwt = false
 
+[functions.site-keyword-check]
+verify_jwt = false
+
 [functions.rental-discovery-agent]
 verify_jwt = false
 

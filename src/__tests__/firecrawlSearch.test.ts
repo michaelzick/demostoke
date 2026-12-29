@@ -135,6 +135,52 @@ describe("search functions", () => {
     expect((await response.json()).results).toHaveLength(1);
   });
 
+  it("google-web-search covers every category within the result limit", async () => {
+    const queries: string[] = [];
+    const fetch = vi.fn(async (_url: unknown, init?: RequestInit) => {
+      const { query } = JSON.parse(String(init?.body));
+      queries.push(query);
+      const category = query.split(" ")[0];
+      return Response.json({
+        data: {
+          web: Array.from({ length: 10 }, (_, i) => ({ title: category, url: `https://${category}-${i}.example/` })),
+        },
+      });
+    });
+    const handler = loadEdgeFunction("google-web-search", {
+      fetch: fetch as unknown as typeof globalThis.fetch,
+      createClient: clientMock({ admin: true }).createClient,
+    });
+    const keywords = ["surfboard", "snowboard", "ski", "mountain bike"];
+    const { results } = await (await handler(post({ zip: "90291", keywords, maxResults: 30 }))).json();
+
+    // One query per category: more would spend extra Firecrawl credits.
+    expect(queries).toEqual(keywords.map((keyword) => `${keyword} shop near 90291`));
+    expect(results).toHaveLength(30);
+    const counts = ["surfboard", "snowboard", "ski", "mountain"].map((category) =>
+      results.filter((result: { title: string }) => result.title === category).length
+    );
+    expect(Math.min(...counts)).toBeGreaterThanOrEqual(7);
+  });
+
+  it.each([
+    ["Skincare, skirts and skimboards. Surfboards for sale.", ["surfboard"]],
+    ["SKI rentals and snowboards", ["snowboard", "ski"]],
+    ["Skis, Mountain-Bikes", ["ski", "mountain bike"]],
+    ["Surf wax", []],
+  ])("site-keyword-check matches whole words in %j", async (html, matchedKeywords) => {
+    const handler = loadEdgeFunction("site-keyword-check", {
+      fetch: vi.fn().mockResolvedValue(new Response(html)),
+      createClient: clientMock().createClient,
+    });
+    const url = "https://shop.example/";
+    const response = await handler(post({
+      urls: [url],
+      keywords: ["surfboard", "snowboard", "ski", "mountain bike"],
+    }));
+    expect((await response.json()).results).toEqual([{ url, matchedKeywords }]);
+  });
+
   it("google-image-search returns filtered images to signed-in users", async () => {
     const fetch = vi.fn().mockResolvedValue(Response.json(imagePayload(20)));
     const handler = loadEdgeFunction("google-image-search", { fetch, createClient: clientMock().createClient });
