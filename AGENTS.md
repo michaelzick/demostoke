@@ -54,13 +54,13 @@
   - canonical route is `/gear/:gearSlug`
   - legacy route `/:category/:ownerSlug/:slug` still resolves and is canonicalized forward
   - main files are `EquipmentDetailPage.tsx`, `EquipmentDetailPageDb.tsx`, `components/equipment-detail/*`, `utils/gearUrl.ts`, `lib/seo/*`
-  - `EquipmentDetailPageDb.tsx` includes a session-only "View Real Gear Images" action that calls the `google-image-search` edge function and temporarily swaps the carousel/modal image URLs without writing to `equipment_images`
-  - Google image search results for gear must pass the shared high-resolution gear-image filter: HTTPS URLs, reported dimensions, landscape width >= 1200px or portrait height >= 1200px, and no obvious video/thumbnail/logo/banner/avatar/icon/poster metadata
+  - `EquipmentDetailPageDb.tsx` includes a session-only "View Real Gear Images" action, shown only to signed-in users because each search spends Firecrawl credits, that calls the `google-image-search` edge function and temporarily swaps the carousel/modal image URLs without writing to `equipment_images`
+  - Image search results for gear must pass the shared high-resolution gear-image filter: HTTPS URLs, reported dimensions, landscape width >= 1200px or portrait height >= 1200px, and no obvious video/thumbnail/logo/banner/avatar/icon/poster metadata
 - Profiles and owner surfaces:
   - `RealUserProfilePage.tsx` handles public vs own profile, profile editing, image upload, privacy settings, and equipment filtering
   - related UI is in `components/profile/*`
 - Owner inventory flows:
-  - `AddGearForm.tsx`, `EditGearForm.tsx`, `hooks/gear-form/*`, `hooks/useAddGearForm.ts`, `hooks/useEditGearForm.ts`
+  - `AddGearForm.tsx`, `EditGearForm.tsx`, `hooks/gear-form/*`, `hooks/useAddGearForm.ts`
   - `MyEquipmentPage.tsx` manages equipment, map visibility, and widget feed sync
   - `LightspeedPOSPage.tsx` is currently a semi-mock integration surface
 - Blog / CMS:
@@ -69,7 +69,8 @@
   - service entrypoint is `src/services/blogService.ts`
   - rendering helpers live in `components/blog/*`
   - published article routes resolve one public post by slug or legacy ID and render the full article on the server. The matching post seeds the client query at hydration. HTML content uses the same allowlist on the server and client. Draft previews load through the signed-in client and use `noindex`.
-  - migration `20261122120000` deactivates the weekly `gear-review-blog-generation-weekly-gate` cron job. Admin can still run `generate-gear-review-blog-draft` manually. It writes draft `blog_posts` only and records hidden evidence in `gear_review_blog_generation_runs`.
+  - the `gear-review-blog-generation-weekly-gate` cron job runs Saturdays at 10am PT (paused by migration `20261122120000`, re-enabled by `20261229120000`). Admin can also run `generate-gear-review-blog-draft` manually. It writes draft `blog_posts` only and records hidden evidence in `gear_review_blog_generation_runs`.
+  - the generator sends a draft that breaks a public-copy rule back to the model once with the exact problem (`buildDraftRepairPrompt`) before trying other gear, up to 5 items inside a 115-second run budget. A POST body of `{"dryRun": true}` with the `x-cron-secret` header runs everything without writing to the database.
 - Demo events:
   - `DemoCalendarPage.tsx` and `DemoEventPage.tsx`
   - client hook is `src/hooks/useDemoEvents.ts`
@@ -104,7 +105,7 @@
 - `src/utils/` lower-level helpers: SEO slugs, filters, geocoding, uploads, quiz logic, text similarity
 - `src/lib/` static blog content, SEO helpers, mock data, web vitals
 - `src/contexts/` auth, theme, favorites, geolocation, SSR page data
-- `src/theme/` theme provider and storage helpers
+- `src/theme/` theme storage helpers; the provider is `src/contexts/ThemeContext.tsx`
 - `server/` Cloudflare Worker entrypoint
 - `supabase/functions/` edge functions
 - `supabase/migrations/` schema history
@@ -125,6 +126,7 @@
   - the old separate design-system database is not part of this linked project
 - Durable schema/type source for agents is `src/integrations/supabase/types.ts`. If migrations change tables or RPCs, update that type file and this memory.
 - Public marketplace reads often flow through `getEquipmentData()` in `src/services/equipment/equipmentDataService.ts`, which can switch between Supabase and an external shop feed.
+- Supabase catalog queries live in `src/services/equipment/publicEquipmentQueries.ts`. Gear pages, similar gear and related gear query only the rows they need; do not load the full catalog to show a few items. Hidden owners are excluded inside the query through the joined profile, so a failed lookup cannot expose them. The edit form uses `useEquipmentForEditing`, which also returns gear its owner hid from the map.
 
 ## Supabase Data API Grants (new tables only)
 
@@ -150,6 +152,7 @@ If a grant is missing, PostgREST returns error code `42501` with the exact GRANT
 - Before running migration-history-driven commands, run `supabase migration list --linked`; it should show local and remote aligned except for intentionally new local migrations.
 - On June 11, 2026, the already-applied FleetOps seed migrations `20260608140000_seed_fleetops_guest_viewer.sql` and `20260608150000_seed_fleetops_admin_roles.sql` were copied from the `demostoke-fleet-ops` repo into this repo (same pattern as the Hermes reconciliation) so `supabase db push` history stays aligned. They are already applied to the linked project; `db push` skips them.
 - The `demostoke-fleet-ops` repo links to this same Supabase project. Never run `supabase config push` from that repo: its `supabase/config.toml` auth section (`enable_signup = false`, `site_url = "https://widget.demostoke.com"`) would overwrite the shared project's auth configuration, disabling DemoStoke self-signup and redirecting auth emails. That file is local-dev-only documentation; FleetOps invite-only enforcement belongs at the `fleetops_user_roles` level.
+- On December 29, 2026, the already-applied `20260904120000_fleetops_security.sql` was copied from the `demostoke-fleet-ops` repo for the same reason; its contents match the linked project.
 - If historical drift reappears, do not apply local migrations to the linked DB just because they appear local-only. First verify whether the intended schema/data already exists. For data-only seed work, use the rollback-first transaction pattern documented in `supabase/MIGRATION_RECONCILIATION.md`.
 - After changing any file under `supabase/migrations/` or `supabase/functions/`, you MUST explicitly tell the user that those migration or Edge Function changes have not been pushed/deployed to the linked Supabase project, unless you actually pushed or deployed them in the same turn. Do not let local Supabase changes sound live.
 
@@ -210,16 +213,18 @@ CI holds no repository secrets; `.github/workflows/security.yml` uses only the a
 - Edge function secret inventory, by area:
   - Supabase (auto-injected into every function): `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY`
   - AI: `OPENAI_API_KEY`, `GEAR_REVIEW_BLOG_MODEL` (model id override, not a credential)
-  - Google: `GOOGLE_API_KEY`, `GOOGLE_CSE_ID`, `GOOGLE_SEARCH_API_KEY`, `GOOGLE_SEARCH_ENGINE_ID`, `GOOGLE_RECAPTCHA_SECRET_KEY`, `YOUTUBE_V3_API_KEY`
+  - Google: `GOOGLE_RECAPTCHA_SECRET_KEY`, `YOUTUBE_V3_API_KEY`
   - Maps: `MAPBOX_TOKEN` (used by `get-mapbox-token` and `admin-create-user`)
-  - Crawling: `FIRECRAWL_API_KEY` (`rental-discovery-agent`, `discover-demo-events` for both search and scraping, `crawl-retailer-details`)
+  - Search and crawling: `FIRECRAWL_API_KEY` (`generate-gear-review-blog-draft`, `google-image-search`, `google-web-search`, `auto-assign-gear-images`, `rental-discovery-agent`, `discover-demo-events`, `crawl-retailer-details`)
   - Email: `RESEND_API_KEY` (`send-contact-email`)
   - Internal auth: `AUTO_ASSIGN_INTERNAL_SECRET`
   - FleetOps: see the prefixed list below
+- Google ends the Custom Search JSON API on January 1, 2027, so nothing uses it. Web and image search go through `_shared/firecrawlSearch.ts` (Firecrawl v2, 2 credits per 10 results). `google-image-search` and `google-web-search` keep their names for existing callers; the first requires a signed-in user and the second an admin. `GOOGLE_API_KEY`, `GOOGLE_CSE_ID`, `GOOGLE_SEARCH_API_KEY` and `GOOGLE_SEARCH_ENGINE_ID` are no longer read.
+- All Firecrawl features share the free plan's 1,000 credits per month. `auto-assign-gear-images` requests 30 images (6 credits) for each new listing that has no images yet, so insert seed listings with their images in one transaction or check the budget first.
 - `HCAPTCHA_SECRET` and `HCAPTCHA_SITE_KEY` are legacy and no longer read by any function. `AUTH_SEND_EMAIL_HOOK_SECRET`, `DS_DESIGN_SYSTEM_TOKEN` (design-system tables were dropped in `20260608120000`), `HUGGING_FACE_ACCESS_TOKEN`, and `LOVABLE_API_KEY` are also set on the linked project but unreferenced in this repo. Leave them alone unless the user explicitly asks to prune them.
 - The client never receives the Mapbox token as an env var. It calls the `get-mapbox-token` edge function, which reads `MAPBOX_TOKEN` server-side. Keep it that way.
 - To audit what is actually set on the linked project, run `supabase secrets list` (prints names and value digests, never plaintext).
-- `generate-gear-review-blog-draft` also relies on `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`, and the Google Custom Search image/web keys. It is protected by the `gear_review_blog_generation_config.cron_secret` value passed as `x-cron-secret`, compared in constant time via `_shared/timingSafeEqual.ts`.
+- `generate-gear-review-blog-draft` also relies on `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`, and `FIRECRAWL_API_KEY`. It is protected by the `gear_review_blog_generation_config.cron_secret` value passed as `x-cron-secret`, compared in constant time via `_shared/timingSafeEqual.ts`.
 - `auto-assign-gear-images` is no longer anonymous. It now requires either an admin JWT or a shared internal secret `AUTO_ASSIGN_INTERNAL_SECRET` passed as the `x-internal-secret` header. The `on_equipment_created` DB trigger (`notify_new_equipment`) sends that header, reading the value from the Vault secret named `auto_assign_internal_secret` (migration `20260611120000_auto_assign_secret_vault_fallback.sql`), falling back to the `app.auto_assign_internal_secret` GUC. Persisting custom GUCs via `ALTER DATABASE/ROLE ... SET` is denied on Supabase managed Postgres, which is why Vault is the primary source. Keep the Vault secret and the function secret set to the same value.
 - SSRF-prone image/fetch functions (`download-store-image`, `convert-image-to-webp`, `convert-to-jpeg`, `scan-broken-images`) use `fetchPublicResource()` in `_shared/urlSafety.ts`: HTTPS, normalized public IP/hostname checks, A/AAAA DNS checks at every manual redirect, at most 5 redirects, a 15-second operation timeout, and a 20 MiB streamed download limit. Header probes cancel their bodies. These application checks do not pin connection IPs or eliminate DNS rebinding; network egress restrictions remain complementary.
 - The admin broken-image scanner deduplicates image URL probes per scan and backs off rate-limited hosts. Only GET-confirmed HTTP 404/410 responses are deletion candidates; rate limits, timeouts, blocked requests, unsafe URLs, and unexpected content types remain inconclusive. Its UI also filters legacy responses, groups retry URLs, and reports the checked page separately from the full image count. A scan does not write to the database.
@@ -243,7 +248,7 @@ CI holds no repository secrets; `.github/workflows/security.yml` uses only the a
 - Detail-page visibility rules depend on `isPublicEquipmentRecord()` and hidden-user handling. Check both `useEquipmentById` and `useEquipmentBySlug`.
 - Multi-image behavior prefers `equipment_images` / `all_images`; many components assume the primary image is `images[0]`, not a legacy single `image_url`.
 - `AuthProvider` syncs favorites and recently viewed items from localStorage into Supabase on sign-in; browser-only storage assumptions matter.
-- The theme system is split between `src/app/bootstrap.ts` and `src/theme/*`; if you change theme startup behavior, keep both in sync.
+- The theme system is split between `src/app/bootstrap.ts`, `src/contexts/ThemeContext.tsx` and `src/theme/storage.ts`; if you change theme startup behavior, keep them in sync.
 - All analytics (GTM, GA4, Mixpanel incl. session replay) are consent-gated: US-style opt-out (default on) for visitors outside GDPR territories, opt-in (default off) for EU/EEA/UK/CH visitors detected via the free timezone heuristic `isEuVisitor()` (`Europe/*` plus the EU Atlantic island zones; duplicated in the `src/app/bootstrap.ts` bootstrap — keep in sync). Effective consent is `stored ? stored.analytics : !isEuVisitor()`. The "Do Not Sell or Share My Information" preference (`doNotSell`) is INDEPENDENT of analytics and ON by default: DemoStoke does not sell or share data (analytics is internal-use only, a deliberate product decision, July 2026), so `doNotSell` and GPC signals record the CPRA opt-out but never disable analytics. Scripts load only via `window.__loadAnalytics()` in the `src/app/bootstrap.ts` bootstrap (Mixpanel via the official embed snippet + `mixpanel.init`, token hardcoded there, autocapture with URL-change pageviews, 100% session replay, and replay heatmap capture); ordinary page text is visible in replays, all form inputs stay globally masked, and displayed profile contact data uses focused `.mp-mask`/`.mp-block` redaction. Consent state lives in `src/utils/cookieConsent.ts` (`cookie-consent` key, versioned via `CONSENT_VERSION` — bump it to re-prompt everyone, localStorage + cookie mirror). Opt-out calls `mixpanel.opt_out_tracking()` and sweeps `mp_*`/legacy `AMP_*` cookie and localStorage state. The banner is `src/components/CookieConsentBanner.tsx` (mounted via `ClientOnlyCookieConsent` in `src/app/providers.tsx`; reopened from the Footer's "Cookie Settings" and "Do Not Sell or Share My Information" buttons and a link on the Privacy Policy page). `trackEvent`, `GoogleTagManager`, and both `vitals` senders all guard on `hasAnalyticsConsent()` so opted-out events never enter the dataLayer queue (GTM replays it on late load). Never add analytics ungated analytics scripts or push to `dataLayer` without a consent check. Analytics identity is UUID-only: `identifyUser()` in `src/utils/tracking.ts` sends the Supabase user UUID on sign-in/restore and `resetAnalyticsIdentity()` runs on real sign-out (wired in `AuthContext`); never send email, name, or other PII people-profile props to Mixpanel. The `cookie-consent` key/version literals and the default-allowed logic are duplicated between `src/app/bootstrap.ts` and `cookieConsent.ts` — keep them in sync.
 - Search/explore/profile visibility behavior is tightly coupled to `equipmentDataService`, `searchService`, `useEquipmentWithDynamicDistance`, and advanced filter helpers.
 - The sign-in page runs invisible reCAPTCHA with the floating Google badge hidden (`hideBadge` prop on `src/components/Recaptcha.tsx`). Google only allows hiding the badge when the disclosure text is shown instead, so keep `hideBadge` paired with `RecaptchaDisclosure` on any form that uses it.
