@@ -46,15 +46,14 @@ export const useEquipmentDataLoader = ({
   // Load equipment basic data
   useEffect(() => {
     if (equipment && !equipmentDataLoadedRef.current) {
-      console.log('Loading equipment data for editing (one-time):', equipment);
       const mappedGearType = mapCategoryToGearType(equipment.category);
-      
+
       // Set all form fields - making sure they're editable
       setGearName(equipment.name || "");
       setGearType(mappedGearType || "");
       setDescription(equipment.description || "");
       setAddress(equipment.location?.address || ""); // Changed from zip to address
-      
+
       // Set size directly from the database
       const equipmentSize = equipment.specifications?.size || "";
       setSize(equipmentSize);
@@ -63,7 +62,6 @@ export const useEquipmentDataLoader = ({
       const isBikeType = mappedGearType === "mountain-bike" || mappedGearType === "e-bike";
       if (isBikeType && setSelectedSizes && equipmentSize) {
         const existingSizes = equipmentSize.split(", ").map(size => size.trim()).filter(size => size !== "");
-        console.log('Loading existing bike sizes for checkboxes:', existingSizes);
         setSelectedSizes(existingSizes);
       }
 
@@ -99,15 +97,11 @@ export const useEquipmentDataLoader = ({
 
       // Set damage deposit - handle all numeric values including 0
       if (setDamageDeposit) {
-        console.log('Setting damage deposit from equipment:', equipment.damage_deposit);
-        console.log('Type of damage deposit:', typeof equipment.damage_deposit);
-        
         // Convert to string, handling 0 as a valid value
         const damageDepositValue = equipment.damage_deposit !== null && equipment.damage_deposit !== undefined 
           ? String(equipment.damage_deposit) 
           : "";
-        
-        console.log('Final damage deposit value being set:', damageDepositValue);
+
         setDamageDeposit(damageDepositValue);
       }
 
@@ -115,7 +109,7 @@ export const useEquipmentDataLoader = ({
       if (equipment.specifications?.suitable) {
         const skillLevels = equipment.specifications.suitable.split(", ").map(level => level.trim());
         setSkillLevel(skillLevels.join(", "));
-        
+
         // Set selected skill levels if the setter is provided
         if (setSelectedSkillLevels) {
           setSelectedSkillLevels(skillLevels);
@@ -126,10 +120,9 @@ export const useEquipmentDataLoader = ({
           setSelectedSkillLevels([]);
         }
       }
-      
+
       // Mark equipment data as loaded
       equipmentDataLoadedRef.current = true;
-      console.log('Equipment basic data loaded successfully for editing - form is now editable');
     }
   }, [equipment, setAddress, setCurrencyCode, setDamageDeposit, setDescription, setGearName, setGearType, setImageUrl, setMeasurementUnit, setPricePerDay, setPricePerHour, setPricePerWeek, setSelectedSizes, setSelectedSkillLevels, setSize, setSkillLevel]); // Depend on the entire equipment object to catch any changes
 };

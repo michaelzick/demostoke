@@ -62,8 +62,6 @@ export const useEditGearFormSubmission = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    console.log('=== FORM SUBMISSION START ===');
-
     // Create pricingOptions array for validation - include empty values to allow clearing
     const pricingOptions = [
       { price: pricePerDay, duration: "day" }
@@ -133,8 +131,6 @@ export const useEditGearFormSubmission = ({
         finalImageUrl
       });
 
-      console.log('=== FORM SUBMISSION SUCCESS ===');
-
       toast({
         title: "Equipment Updated",
         description: `${gearName} has been successfully updated.`,
@@ -147,11 +143,10 @@ export const useEditGearFormSubmission = ({
           size,
         }),
       );
-
     } catch (error) {
       console.error('=== FORM SUBMISSION ERROR ===');
       console.error('Error updating equipment:', error);
-      
+
       // Provide more detailed error information
       let errorMessage = "Failed to update equipment. Please try again.";
       if (error instanceof Error) {
@@ -159,7 +154,7 @@ export const useEditGearFormSubmission = ({
         console.error('Detailed error:', error);
         console.error('Error stack:', error.stack);
       }
-      
+
       toast({
         title: "Error",
         description: errorMessage,

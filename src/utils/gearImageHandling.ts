@@ -24,14 +24,11 @@ export const handleGearImageUpload = async ({
   // If using image URL, use that instead of uploading
   if (useImageUrl && imageUrl) {
     finalImageUrl = imageUrl;
-    console.log('Using provided image URL:', finalImageUrl);
   } else if (images.length > 0) {
-    console.log('Uploading image:', images[0].name);
     onProgress?.("Please wait while we upload your gear image...");
 
     try {
       finalImageUrl = await uploadGearImage(images[0], userId);
-      console.log('Image uploaded successfully:', finalImageUrl);
     } catch (error: unknown) {
       console.error('Image upload failed:', error);
       if (error instanceof Error) throw error;

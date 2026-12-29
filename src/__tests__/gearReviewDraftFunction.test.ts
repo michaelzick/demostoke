@@ -95,7 +95,7 @@ describe("generate-gear-review-blog-draft", () => {
 
     expect(await response.json()).toMatchObject({ status: "created", blogPostId: "post-1" });
     expect(prompts).toHaveLength(2);
-    expect(prompts[1].at(-1)?.content).toMatch(/16\d\d visible words/);
+    expect(prompts[1].slice(-1)[0]?.content).toMatch(/16\d\d visible words/);
     expect(inserted.blog_posts).toHaveLength(1);
     expect(inserted.blog_posts[0]).toMatchObject({ status: "draft", hero_image: "https://images.example.com/hero.jpg" });
     expect(inserted.gear_review_blog_generation_runs[0]).toMatchObject({ status: "success", source: "cron" });

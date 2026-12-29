@@ -107,9 +107,8 @@ const SearchResultsPage = () => {
               lat: position.coords.latitude,
               lng: position.coords.longitude
             };
-            console.log('🌍 User location obtained for search:', userLocation);
-          } catch (locationError) {
-            console.log('📍 Could not get user location:', locationError);
+          } catch {
+            // Location is optional; search without it.
           }
         }
 
@@ -218,20 +217,6 @@ const SearchResultsPage = () => {
         return 0;
     }
   });
-
-  // Add debug logging for distance sorting
-  useEffect(() => {
-    if (sortBy === "distance") {
-      console.log('Sorting by distance. First 5 items:',
-        sortedResults.slice(0, 5).map(item => ({
-          name: item.name,
-          distance: item.distance,
-          category: item.category
-        }))
-      );
-    }
-    console.log('SearchResultsPage: sortBy changed ->', sortBy, 'isLocationBased:', isLocationBased);
-  }, [sortBy, sortedResults, isLocationBased]);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();

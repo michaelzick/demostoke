@@ -6,8 +6,6 @@ export const uploadProfileImage = async (file: File, userId: string): Promise<st
   const fileExt = file.name.split('.').pop();
   const fileName = `${userId}/profile-${Date.now()}.${fileExt}`;
 
-  console.log('Uploading profile image to profile-images bucket:', fileName);
-
   // Upload the file to Supabase storage in the profile-images bucket
   const { data, error } = await supabase.storage
     .from('profile-images')
@@ -20,8 +18,6 @@ export const uploadProfileImage = async (file: File, userId: string): Promise<st
     console.error('Profile image upload error:', error);
     throw new Error(`Failed to upload profile image: ${error.message}`);
   }
-
-  console.log('Profile image upload successful:', data);
 
   // Get the public URL for the uploaded file
   const { data: urlData } = supabase.storage
@@ -46,8 +42,6 @@ export const deleteProfileImage = async (imageUrl: string, userId: string): Prom
   if (error) {
     console.error('Profile image deletion error:', error);
     // Don't throw error for deletion failures - just log it
-  } else {
-    console.log('Profile image deleted successfully');
   }
 };
 
@@ -57,13 +51,13 @@ export const generateRoleBasedAvatar = (userId: string, displayRole: string = 'r
     'builder': 'hammer', 
     'private-party': 'user'
   };
-  
+
   const iconName = iconMap[displayRole as keyof typeof iconMap] || 'store';
-  
+
   // Use static colors that work in data URI SVGs
   const backgroundColor = '#f1f5f9'; // Light gray background
   const iconColor = '#334155'; // Dark gray for icon
-  
+
   // Generate SVG with lucide icon based on role
   // Using a 24x24 viewBox ensures the icon scales to fill the avatar container
   // just like uploaded profile images
@@ -71,7 +65,7 @@ export const generateRoleBasedAvatar = (userId: string, displayRole: string = 'r
     <rect width="24" height="24" rx="12" fill="${backgroundColor}"/>
     ${getSvgPath(iconName, iconColor)}
   </svg>`;
-  
+
   return `data:image/svg+xml;base64,${btoa(svg)}`;
 };
 

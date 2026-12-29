@@ -10,8 +10,6 @@ interface DemoEventToGeocode {
 }
 
 export const findDemoEventsMissingCoordinates = async (): Promise<DemoEventToGeocode[]> => {
-  console.log('🔍 Finding demo events missing coordinates...');
-  
   const { data, error } = await supabase
     .from('demo_calendar')
     .select('id, title, location, location_lat, location_lng')
@@ -23,7 +21,6 @@ export const findDemoEventsMissingCoordinates = async (): Promise<DemoEventToGeo
     throw error;
   }
 
-  console.log('📊 Found demo events missing coordinates:', data?.length || 0);
   return data || [];
 };
 
@@ -32,18 +29,14 @@ export const geocodeDemoEventsBatch = async (events: DemoEventToGeocode[]): Prom
   failed: number;
   results: Array<{ id: string; title: string; success: boolean; error?: string; }>
 }> => {
-  console.log('🌍 Starting batch geocoding for', events.length, 'demo events...');
-  
   const results = [];
   let successful = 0;
   let failed = 0;
 
   for (const event of events) {
     try {
-      console.log(`🔍 Geocoding "${event.title}" with address "${event.location}"...`);
-      
       const coordinates = await geocodeAddress(event.location);
-      
+
       if (coordinates) {
         // Update the demo event with coordinates
         const { error: updateError } = await supabase
@@ -59,7 +52,6 @@ export const geocodeDemoEventsBatch = async (events: DemoEventToGeocode[]): Prom
           results.push({ id: event.id, title: event.title, success: false, error: updateError.message });
           failed++;
         } else {
-          console.log(`✅ Successfully geocoded "${event.title}":`, coordinates);
           results.push({ id: event.id, title: event.title, success: true });
           successful++;
         }
@@ -83,7 +75,6 @@ export const geocodeDemoEventsBatch = async (events: DemoEventToGeocode[]): Prom
     }
   }
 
-  console.log(`🏁 Batch geocoding complete: ${successful} successful, ${failed} failed`);
   return { successful, failed, results };
 };
 
@@ -95,14 +86,13 @@ export const runDemoEventGeocodingRecovery = async (): Promise<{
 }> => {
   try {
     const eventsToGeocode = await findDemoEventsMissingCoordinates();
-    
+
     if (eventsToGeocode.length === 0) {
-      console.log('✅ No demo events need geocoding - all have coordinates');
       return { totalFound: 0, successful: 0, failed: 0, results: [] };
     }
 
     const batchResult = await geocodeDemoEventsBatch(eventsToGeocode);
-    
+
     return {
       totalFound: eventsToGeocode.length,
       ...batchResult

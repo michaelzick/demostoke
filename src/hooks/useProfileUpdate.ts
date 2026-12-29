@@ -52,9 +52,6 @@ export const useProfileUpdate = () => {
         .single();
 
       const addressChanged = currentProfile?.address !== profileData.address;
-      console.log('🏠 Address changed:', addressChanged);
-      console.log('🏠 Old address:', currentProfile?.address);
-      console.log('🏠 New address:', profileData.address);
 
       // Prepare update data
       const updateData: Database['public']['Tables']['profiles']['Update'] = {
@@ -68,28 +65,22 @@ export const useProfileUpdate = () => {
       // Handle address changes and geocoding
       if (addressChanged) {
         if (profileData.address.trim()) {
-          console.log('🌍 Attempting to geocode new address:', profileData.address);
           const coordinates = await geocodeAddress(profileData.address);
 
           if (coordinates) {
-            console.log('✅ Geocoding successful:', coordinates);
             updateData.location_lat = coordinates.lat;
             updateData.location_lng = coordinates.lng;
           } else {
-            console.log('❌ Geocoding failed for address:', profileData.address);
             // Clear coordinates if geocoding fails
             updateData.location_lat = null;
             updateData.location_lng = null;
           }
         } else {
-          console.log('🧹 Address cleared, removing coordinates');
           // Clear coordinates if address was cleared
           updateData.location_lat = null;
           updateData.location_lng = null;
         }
       }
-
-      console.log('💾 Update data being sent to database:', updateData);
 
       const { error } = await supabase
         .from('profiles')
@@ -111,8 +102,6 @@ export const useProfileUpdate = () => {
         console.error('❌ Display role update error:', roleError);
         throw roleError;
       }
-
-      console.log('✅ Profile updated successfully');
 
       // Invalidate profile query to refresh data everywhere
       queryClient.invalidateQueries({ queryKey: ['profile', user.id] });

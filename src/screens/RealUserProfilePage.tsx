@@ -121,7 +121,6 @@ const RealUserProfilePage = () => {
     threshold: 300
   });
 
-
   // Refetch own profile data when navigating to own profile page
   useEffect(() => {
     if (isOwnProfile && ownProfileData) {
@@ -168,7 +167,6 @@ const RealUserProfilePage = () => {
 
   let profile: UserProfile | undefined;
   if (isOwnProfile && ownProfileData) {
-    console.log('Using own profile data, displayRole:', ownProfileData.displayRole);
     profile = {
       id: user.id,
       name: ownProfileData.name,
@@ -191,7 +189,6 @@ const RealUserProfilePage = () => {
       created_at: new Date().toISOString(),
     } as UserProfile;
   } else {
-    console.log('Using db profile data, displayRole:', dbProfile?.displayRole);
     profile = dbProfile as UserProfile | undefined;
   }
 

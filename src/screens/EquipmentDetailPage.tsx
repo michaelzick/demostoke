@@ -91,13 +91,6 @@ const EquipmentDetailPage = () => {
 
   // Track view when equipment is loaded
   useEffect(() => {
-    console.log('🎯 Equipment detail view effect triggered:', {
-      hasEquipment: !!equipment,
-      equipmentId: equipment?.id,
-      hasUser: !!user?.id,
-      userId: user?.id
-    });
-
     if (equipment && !isReadOnlyPreview) {
       trackEquipmentView(equipment.id, user?.id, queryClient);
     }
@@ -114,12 +107,6 @@ const EquipmentDetailPage = () => {
   // DB equipment mapping
   const equipmentForDisplayDb = useMemo(() => {
     if (equipment) {
-      console.log('=== EQUIPMENT IMAGE DEBUG ===');
-      console.log('Raw equipment data:', equipment);
-      console.log('Equipment images array:', equipment.images);
-      console.log('Images array length:', equipment.images?.length || 0);
-      console.log('=== END IMAGE DEBUG ===');
-
       return {
         id: equipment.id,
         name: equipment.name,

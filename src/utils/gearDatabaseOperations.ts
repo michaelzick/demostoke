@@ -8,8 +8,6 @@ import {
 } from "@/utils/supabaseCurrencyCompat";
 
 export const createEquipmentInDatabase = async (equipmentData: TablesInsert<"equipment">) => {
-  console.log('Submitting equipment data:', equipmentData);
-
   let { data: equipmentResult, error: equipmentError } = await supabase
     .from('equipment')
     .insert(equipmentData)
@@ -29,7 +27,6 @@ export const createEquipmentInDatabase = async (equipmentData: TablesInsert<"equ
     throw equipmentError;
   }
 
-  console.log('Equipment created successfully:', equipmentResult);
   return equipmentResult;
 };
 
@@ -51,6 +48,4 @@ export const createPricingOptionsInDatabase = async (
     console.error('Pricing options error:', pricingError);
     throw pricingError;
   }
-
-  console.log('Pricing options created successfully');
 };
