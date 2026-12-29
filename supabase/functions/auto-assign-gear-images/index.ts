@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.1";
-import { filterHighResolutionGearImageResults } from "../_shared/googleImageFilters.ts";
+import { searchImages } from "../_shared/firecrawlSearch.ts";
+import { buildGearImageSearchQuery, filterHighResolutionGearImageResults } from "../_shared/googleImageFilters.ts";
 import { timingSafeEqualString } from "../_shared/timingSafeEqual.ts";
 
 const corsHeaders = {
@@ -15,10 +16,6 @@ interface SearchResult {
   source: string;
   width?: number;
   height?: number;
-}
-
-interface GoogleSearchResponse {
-  results: SearchResult[];
 }
 
 // Validate that an image URL is accessible
@@ -162,37 +159,22 @@ Deno.serve(async (req) => {
 
     // Build search query
     const searchQuery = `${equipment_name} ${category || ""} product`.trim();
-    console.log(`Searching Google Images for: "${searchQuery}"`);
-
-    // Call the google-image-search edge function
-    const googleSearchUrl = `${supabaseUrl}/functions/v1/google-image-search`;
-    const searchResponse = await fetch(googleSearchUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${supabaseServiceKey}`,
-      },
-      body: JSON.stringify({
-        query: searchQuery,
-        count: 30, // Request more to have enough candidates after filtering
-        size: "large",
-      }),
-    });
-
-    if (!searchResponse.ok) {
-      const errorText = await searchResponse.text();
-      console.error("Google Image Search failed:", errorText);
+    let searchResults;
+    try {
+      searchResults = await searchImages(buildGearImageSearchQuery(searchQuery), {
+        apiKey: Deno.env.get("FIRECRAWL_API_KEY"),
+        limit: 30, // Request more to have enough candidates after filtering
+      });
+    } catch (error) {
+      console.error("Image search failed:", error instanceof Error ? error.message : "unknown");
       return new Response(
-        JSON.stringify({ error: "Image search failed", details: errorText }),
+        JSON.stringify({ error: "Image search failed" }),
         {
-          status: 500,
+          status: 502,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         }
       );
     }
-
-    const searchData: GoogleSearchResponse = await searchResponse.json();
-    const searchResults = searchData.results || [];
 
     console.log(`Got ${searchResults.length} search results`);
 

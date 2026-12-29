@@ -76,7 +76,7 @@ export type SelectedBlogImages = {
   };
 };
 
-export const GEAR_REVIEW_DRAFT_PROMPT_VERSION = "gear-review-blog-draft-v6";
+export const GEAR_REVIEW_DRAFT_PROMPT_VERSION = "gear-review-blog-draft-v7";
 
 export const CATEGORY_TAGS: Record<EligibleGearCategory, string> = {
   surfboards: "surfboards",
@@ -543,58 +543,84 @@ export const ensureFinalCallGearDetailLink = (
   ].join("");
 };
 
-export const getPublicCopyViolation = (
+type PublicCopyIssue = { reason: string; match?: string };
+
+const findPublicCopyIssue = (
   draft: GeneratedReviewDraft,
   gear?: GearReviewCandidate,
-): string | null => {
+): PublicCopyIssue | null => {
   const publicText = [draft.title, draft.excerpt, draft.content, draft.tags.join(" ")].join(" ");
 
-  for (const pattern of PUBLIC_COPY_BLOCKLIST) {
-    if (pattern.test(publicText)) {
-      return "public_copy_mentions_internal_process";
-    }
-  }
+  const patternRules: Array<[string, RegExp[]]> = [
+    ["public_copy_mentions_internal_process", PUBLIC_COPY_BLOCKLIST],
+    ["public_copy_claims_first_hand_testing", FIRST_HAND_CLAIM_PATTERNS],
+    ["public_copy_contains_em_dash", [/[—]|&mdash;/i]],
+    ["public_copy_mentions_rental_price", RENTAL_PRICE_PATTERNS],
+    ["public_copy_mentions_shop_or_rental_info", SHOP_OR_RENTAL_PUBLIC_COPY_PATTERNS],
+  ];
 
-  for (const pattern of FIRST_HAND_CLAIM_PATTERNS) {
-    if (pattern.test(publicText)) {
-      return "public_copy_claims_first_hand_testing";
-    }
-  }
-
-  if (/[—]|&mdash;/i.test(publicText)) {
-    return "public_copy_contains_em_dash";
-  }
-
-  for (const pattern of RENTAL_PRICE_PATTERNS) {
-    if (pattern.test(publicText)) {
-      return "public_copy_mentions_rental_price";
-    }
-  }
-
-  for (const pattern of SHOP_OR_RENTAL_PUBLIC_COPY_PATTERNS) {
-    if (pattern.test(publicText)) {
-      return "public_copy_mentions_shop_or_rental_info";
+  for (const [reason, patterns] of patternRules) {
+    for (const pattern of patterns) {
+      const match = publicText.match(pattern);
+      if (match) {
+        return { reason, match: match[0] };
+      }
     }
   }
 
   if (publicCopyMentionsListingLocation(draft, gear)) {
-    return "public_copy_mentions_listing_location";
+    return { reason: "public_copy_mentions_listing_location" };
   }
 
   if (!finalCallHasGearDetailLink(draft, gear)) {
-    return "public_copy_missing_final_call_gear_detail_link";
+    return { reason: "public_copy_missing_final_call_gear_detail_link" };
   }
 
   const contentWords = countContentWords(draft.content);
   if (contentWords < MIN_GENERATED_REVIEW_BODY_WORDS) {
-    return "content_under_1000_words";
+    return { reason: "content_under_1000_words" };
   }
 
   if (contentWords > MAX_GENERATED_REVIEW_BODY_WORDS) {
-    return "content_over_1400_words";
+    return { reason: "content_over_1400_words" };
   }
 
   return null;
+};
+
+export const getPublicCopyViolation = (
+  draft: GeneratedReviewDraft,
+  gear?: GearReviewCandidate,
+): string | null => findPublicCopyIssue(draft, gear)?.reason ?? null;
+
+/** Asks for a revision that fixes the specific rule the draft broke. */
+export const buildDraftRepairPrompt = (
+  draft: GeneratedReviewDraft,
+  gear: GearReviewCandidate,
+): string | null => {
+  const issue = findPublicCopyIssue(draft, gear);
+  if (!issue) {
+    return null;
+  }
+
+  const contentWords = countContentWords(draft.content);
+  const lengthProblem =
+    contentWords < MIN_GENERATED_REVIEW_BODY_WORDS || contentWords > MAX_GENERATED_REVIEW_BODY_WORDS;
+  const problems = [
+    issue.match ? `The copy contains "${issue.match}", which is not allowed anywhere in the title, excerpt, or content.` : null,
+    issue.reason === "public_copy_mentions_listing_location"
+      ? "The copy names a specific place. Remove every city, region, beach, and resort name."
+      : null,
+    lengthProblem
+      ? `The content is ${contentWords} visible words. Rewrite it to about ${TARGET_GENERATED_REVIEW_BODY_WORDS}, and never outside ${MIN_GENERATED_REVIEW_BODY_WORDS} to ${MAX_GENERATED_REVIEW_BODY_WORDS}.`
+      : null,
+  ].filter(Boolean);
+
+  return [
+    "Revise the draft to fix the following and keep everything else accurate and natural.",
+    ...problems,
+    "All the original rules still apply. Return the complete revised JSON object with the same fields.",
+  ].join("\n");
 };
 
 export const selectBlogImages = (

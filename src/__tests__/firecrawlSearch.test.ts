@@ -1,0 +1,172 @@
+// @vitest-environment node
+import { describe, expect, it, vi } from "vitest";
+import {
+  searchImages,
+  searchWeb,
+  SearchUnavailableError,
+} from "../../supabase/functions/_shared/firecrawlSearch";
+import { loadEdgeFunction } from "./helpers/loadEdgeFunction";
+
+const imagePayload = (count = 1) => ({
+  success: true,
+  data: {
+    images: Array.from({ length: count }, (_, index) => ({
+      title: `Burton Custom ${index}`,
+      imageUrl: `https://images.example.com/custom-${index}.jpg`,
+      imageWidth: 1600,
+      imageHeight: 1000,
+      url: "https://burton.example.com/custom",
+      position: index + 1,
+    })),
+  },
+});
+
+const post = (body: unknown, token: string | null = "valid-token") =>
+  new Request("https://local.test/", {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: JSON.stringify(body),
+  });
+
+function clientMock({ signedIn = true, admin = false } = {}) {
+  const inserted: unknown[] = [];
+  const query: Record<string, unknown> = {
+    then: (resolve: (value: unknown) => unknown) => resolve({ count: 0, data: [], error: null }),
+  };
+  for (const method of ["select", "eq", "limit"]) query[method] = vi.fn(() => query);
+  query.maybeSingle = vi.fn(async () => ({ data: admin ? { id: "role" } : null, error: null }));
+  query.insert = vi.fn((rows: unknown[]) => {
+    inserted.push(...rows);
+    return { select: async () => ({ data: rows, error: null }) };
+  });
+  const client = {
+    auth: {
+      getUser: vi.fn(async () => ({ data: { user: signedIn ? { id: "user" } : null }, error: null })),
+    },
+    from: vi.fn(() => query),
+    rpc: vi.fn(async () => ({ data: null, error: null })),
+  };
+  return { inserted, createClient: vi.fn(() => client) };
+}
+
+describe("Firecrawl search", () => {
+  it("maps image results to the shape the gear filters expect", async () => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json(imagePayload()));
+    const results = await searchImages("burton custom", { apiKey: "key", limit: 500, fetcher });
+
+    expect(results).toEqual([{
+      url: "https://images.example.com/custom-0.jpg",
+      thumbnail: "https://images.example.com/custom-0.jpg",
+      title: "Burton Custom 0",
+      source: "burton.example.com",
+      width: 1600,
+      height: 1000,
+    }]);
+    // The cap keeps one request from spending an unbounded number of credits.
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toMatchObject({
+      sources: [{ type: "images" }],
+      limit: 30,
+    });
+  });
+
+  it("maps web results and drops entries without a usable link", async () => {
+    const fetcher = vi.fn().mockResolvedValue(Response.json({
+      data: { web: [{ title: "Review", url: "https://a.example/x", description: "Specs" }, { title: "No link" }] },
+    }));
+    expect(await searchWeb("custom", { apiKey: "key", limit: 5, fetcher })).toEqual([
+      { title: "Review", link: "https://a.example/x", snippet: "Specs", displayLink: "a.example" },
+    ]);
+  });
+
+  it.each([{}, { data: null }, { data: { images: "bad" } }])(
+    "treats an unexpected payload as no results",
+    async (payload) => {
+      const fetcher = vi.fn().mockResolvedValue(Response.json(payload));
+      expect(await searchImages("q", { apiKey: "key", limit: 5, fetcher })).toEqual([]);
+    },
+  );
+
+  it("reports missing configuration, provider errors, and network failures", async () => {
+    const fetcher = vi.fn();
+    await expect(searchImages("q", { apiKey: undefined, limit: 5, fetcher }))
+      .rejects.toBeInstanceOf(SearchUnavailableError);
+    expect(fetcher).not.toHaveBeenCalled();
+
+    fetcher.mockResolvedValueOnce(new Response("no credits", { status: 402 }));
+    await expect(searchImages("q", { apiKey: "key", limit: 5, fetcher }))
+      .rejects.toMatchObject({ status: 402 });
+
+    fetcher.mockRejectedValueOnce(new TypeError("offline"));
+    await expect(searchImages("q", { apiKey: "key", limit: 5, fetcher }))
+      .rejects.toBeInstanceOf(SearchUnavailableError);
+  });
+});
+
+describe("search functions", () => {
+  it.each(["google-image-search", "google-web-search"])(
+    "%s rejects signed-out callers before spending credits",
+    async (name) => {
+      const fetch = vi.fn();
+      const handler = loadEdgeFunction(name, {
+        fetch,
+        createClient: clientMock({ signedIn: false }).createClient,
+      });
+      expect((await handler(post({ query: "board" }, null))).status).toBe(401);
+      expect((await handler(post({ query: "board" }))).status).toBe(401);
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it("google-web-search is limited to admins", async () => {
+    const fetch = vi.fn().mockImplementation(async () =>
+      Response.json({ data: { web: [{ title: "Shop", url: "https://www.shop.example/" }] } })
+    );
+    const body = { zip: "90405", keywords: ["surfboard"], maxResults: 2 };
+    const asUser = loadEdgeFunction("google-web-search", { fetch, createClient: clientMock().createClient });
+    expect((await asUser(post(body))).status).toBe(403);
+    expect(fetch).not.toHaveBeenCalled();
+
+    const asAdmin = loadEdgeFunction("google-web-search", {
+      fetch,
+      createClient: clientMock({ admin: true }).createClient,
+    });
+    const response = await asAdmin(post(body));
+    expect(response.status).toBe(200);
+    expect((await response.json()).results).toHaveLength(1);
+  });
+
+  it("google-image-search returns filtered images to signed-in users", async () => {
+    const fetch = vi.fn().mockResolvedValue(Response.json(imagePayload(20)));
+    const handler = loadEdgeFunction("google-image-search", { fetch, createClient: clientMock().createClient });
+    const response = await handler(post({ query: "Burton Custom", gearType: "snowboards", count: 10, size: "large" }));
+    expect(response.status).toBe(200);
+    expect((await response.json()).results).toHaveLength(10);
+    expect((await handler(post({ query: "x", count: 5000 }))).status).toBe(400);
+  });
+
+  it("google-image-search hides provider details when search is down", async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response("secret detail", { status: 402 }));
+    const handler = loadEdgeFunction("google-image-search", { fetch, createClient: clientMock().createClient });
+    const response = await handler(post({ query: "board" }));
+    expect(response.status).toBe(502);
+    expect(await response.text()).not.toContain("secret detail");
+  });
+
+  it("auto-assign-gear-images searches directly with only its internal secret", async () => {
+    const mock = clientMock();
+    const fetch = vi.fn(async (url: string | URL | Request) =>
+      String(url).includes("firecrawl.dev")
+        ? Response.json(imagePayload(5))
+        : new Response(null, { headers: { "content-type": "image/jpeg" } })
+    );
+    const handler = loadEdgeFunction("auto-assign-gear-images", {
+      fetch: fetch as unknown as typeof globalThis.fetch,
+      createClient: mock.createClient,
+    });
+    const request = post({ equipment_id: "gear", equipment_name: "Burton Custom", category: "snowboards" }, null);
+    request.headers.set("x-internal-secret", "test-AUTO_ASSIGN_INTERNAL_SECRET");
+    expect((await handler(request)).status).toBe(200);
+    expect(mock.inserted).toHaveLength(3);
+    expect(fetch.mock.calls.some(([url]) => String(url).includes("google-image-search"))).toBe(false);
+  });
+});

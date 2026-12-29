@@ -1,7 +1,12 @@
 // Supabase Edge Function: google-web-search
-// Searches the web using Google Custom Search for businesses with specified gear keywords near a location
+// Finds businesses with the given gear keywords near a location. The name
+// predates the move from Google to Firecrawl.
 
 import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
+import { searchWeb, SearchUnavailableError, type WebSearchResult } from "../_shared/firecrawlSearch.ts";
+import { errorResponse, HttpError, readJson } from "../_shared/http.ts";
+import { authenticate } from "../_shared/requestAuth.ts";
+import { businessSearchRequest, validate } from "../_shared/requestValidation.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -10,48 +15,11 @@ const corsHeaders = {
 
 interface SearchPayload {
   zip?: string;
-  lat?: number;
-  lng?: number;
   radiusMiles?: number;
   keywords: string[];
-  maxResults?: number;
 }
 
-interface SearchItem {
-  title: string;
-  link: string;
-  snippet?: string;
-  displayLink?: string;
-}
-
-const GOOGLE_API_KEY = Deno.env.get("GOOGLE_API_KEY");
-const GOOGLE_CSE_ID = Deno.env.get("GOOGLE_CSE_ID");
-
-async function googleSearch(q: string, start = 1): Promise<SearchItem[]> {
-  if (!GOOGLE_API_KEY || !GOOGLE_CSE_ID) {
-    console.error("Missing GOOGLE_API_KEY or GOOGLE_CSE_ID env.");
-    return [];
-  }
-  const url = new URL("https://www.googleapis.com/customsearch/v1");
-  url.searchParams.set("key", GOOGLE_API_KEY);
-  url.searchParams.set("cx", GOOGLE_CSE_ID);
-  url.searchParams.set("q", q);
-  url.searchParams.set("num", "10");
-  url.searchParams.set("start", String(start));
-
-  const res = await fetch(url.toString());
-  if (!res.ok) {
-    console.error("Google CSE error", await res.text());
-    return [];
-  }
-  const data = await res.json();
-  return (data.items || []).map((it: any) => ({
-    title: it.title,
-    link: it.link,
-    snippet: it.snippet,
-    displayLink: it.displayLink,
-  }));
-}
+const RESULTS_PER_QUERY = 10;
 
 function buildQueries(payload: SearchPayload): string[] {
   const locationPart = payload.zip ? `near ${payload.zip}` : "";
@@ -80,25 +48,23 @@ serve(async (req) => {
   }
 
   try {
-    const payload = (await req.json()) as SearchPayload;
-    const queries = buildQueries(payload);
-    const max = Math.min(payload.maxResults || 30, 40);
+    await authenticate(req, true);
+    const payload = validate(businessSearchRequest, await readJson(req));
 
-    const results: SearchItem[] = [];
-    // Run searches sequentially per query but limit total
-    for (const q of queries) {
-      if (results.length >= max) break;
-      const items = await googleSearch(q);
-      for (const it of items) {
-        if (results.length >= max) break;
-        results.push(it);
-      }
+    const results: WebSearchResult[] = [];
+    // Run searches one at a time and stop as soon as there are enough results.
+    for (const query of buildQueries(payload)) {
+      if (results.length >= payload.maxResults) break;
+      results.push(...await searchWeb(query, {
+        apiKey: Deno.env.get("FIRECRAWL_API_KEY"),
+        limit: RESULTS_PER_QUERY,
+      }));
     }
 
     // Deduplicate by domain
     const seen = new Set<string>();
-    const deduped: SearchItem[] = [];
-    for (const r of results) {
+    const deduped: WebSearchResult[] = [];
+    for (const r of results.slice(0, payload.maxResults)) {
       try {
         const d = new URL(r.link).hostname.replace(/^www\./, "");
         if (!seen.has(d)) {
@@ -111,11 +77,11 @@ serve(async (req) => {
     return new Response(JSON.stringify({ results: deduped }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
-  } catch (e) {
-    console.error(e);
-    return new Response(JSON.stringify({ error: "Bad request" }), {
-      status: 400,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+  } catch (error) {
+    if (error instanceof SearchUnavailableError) {
+      console.error("Business search unavailable", { status: error.status, reason: error.message });
+      return errorResponse(new HttpError(502, "Search is unavailable"), corsHeaders);
+    }
+    return errorResponse(error, corsHeaders);
   }
 });
